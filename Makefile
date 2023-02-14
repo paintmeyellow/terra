@@ -1,3 +1,2 @@
 rebuild:
-	go build -o terra ./cmd/terra/main.go
-	mv terra ${HOME}/go/bin/terra
+	go build -o ${HOME}/go/bin/terra ./cmd/terra/main.go
