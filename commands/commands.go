@@ -42,5 +42,8 @@ func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error)
 		},
 	}
 	cmd.Flags().StringVarP(&path, "path", "", "", "Project path")
+	if err := cmd.MarkFlagRequired("path"); err != nil {
+		return nil, err
+	}
 	return &cmd, nil
 }

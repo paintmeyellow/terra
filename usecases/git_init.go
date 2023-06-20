@@ -15,9 +15,7 @@ func NewGitInitUcase() *GitInitUcase {
 }
 
 func (ucase *GitInitUcase) Handle(ctx context.Context, path string) error {
-	command := []string{
-		"git init " + path,
-	}
+	command := []string{"git init", path}
 
 	output, err := exec.Command("/bin/sh", "-c", strings.Join(command, " ")).Output()
 	if err != nil {
