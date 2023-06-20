@@ -13,6 +13,7 @@ func main() {
 	cmds := commands.Commands{
 		CreateServiceUcase: usecases.NewCreateServiceUcase(
 			usecases.NewGitInitUcase(),
+			usecases.NewGetMetricsUcase(),
 		),
 	}
 	if err := cmds.Run(context.Background()); err != nil {
