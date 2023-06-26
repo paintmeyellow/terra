@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"errors"
 
 	"github.com/spf13/cobra"
 
@@ -28,21 +29,28 @@ func (cmds *Commands) Run(ctx context.Context) error {
 
 func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error) {
 	var (
-		path string
+		protofiles []string
 	)
 	cmd := cobra.Command{
-		Use:   "create",
-		Short: "Create new service",
-		Run: func(cmd *cobra.Command, _ []string) {
-			err := cmds.CreateServiceUcase.Handle(ctx, path)
-			if err != nil {
-				cmd.PrintErrln(err)
+		Use:     "init",
+		Short:   "Initialize service",
+		Example: "terra init demoservice --proto pb/demoservice/demo-service.proto",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) != 1 {
+				return errors.New("service name must be provided.")
 			}
-			cmd.Println("Cmd Done.")
+			dto := usecases.CreateServiceDTO{
+				ServiceName: args[0],
+				Protofiles:  protofiles,
+			}
+			if err := cmds.CreateServiceUcase.Handle(ctx, &dto); err != nil {
+				return err
+			}
+			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&path, "path", "", "", "Project path")
-	if err := cmd.MarkFlagRequired("path"); err != nil {
+	cmd.Flags().StringArrayVar(&protofiles, "proto", []string{}, "Path to .proto scheme")
+	if err := cmd.MarkFlagRequired("proto"); err != nil {
 		return nil, err
 	}
 	return &cmd, nil
