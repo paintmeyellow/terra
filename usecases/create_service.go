@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -28,15 +29,29 @@ func NewCreateServiceUcase(gitInitUcase *GitInitUcase, genMetricsUcase *GenMetri
 }
 
 //go:embed templates/terra.mk.tpl
-var terraMakefileTpl string
+var terraMkTpl string
 
 //go:embed templates/Makefile.tpl
 var makefileTpl string
 
-func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceDTO) error {
-	terraMakefileTpl = strings.ReplaceAll(terraMakefileTpl, "##PROTOFILES##", strings.Join(dto.Protofiles, " \\\n\t\t"))
+//go:embed templates/protoc.tpl
+var protocCommand string
 
-	if err := ioutil.WriteFile("./terra.mk", []byte(terraMakefileTpl), 0644); err != nil {
+func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceDTO) error {
+	var protoc string
+	for _, pf := range dto.Protofiles {
+		cleanPf := filepath.Clean(pf)
+		// same as filename
+		pkg := strings.TrimSuffix(filepath.Base(cleanPf), filepath.Ext(cleanPf))
+
+		cmd := strings.ReplaceAll(protocCommand, "##PKGNAME##", pkg)
+		cmd = strings.ReplaceAll(cmd, "##PROTOFILE##", cleanPf)
+
+		protoc = fmt.Sprintf("%s%s", protoc, cmd)
+	}
+
+	terraMkTpl = strings.ReplaceAll(terraMkTpl, "##PROTOC##", protoc)
+	if err := ioutil.WriteFile("./terra.mk", []byte(terraMkTpl), 0644); err != nil {
 		return err
 	}
 	if err := ioutil.WriteFile("./Makefile", []byte(makefileTpl), 0644); err != nil {
