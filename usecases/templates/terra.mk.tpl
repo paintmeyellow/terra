@@ -5,6 +5,7 @@ deps:
 	go install github.com/utrack/clay/v3/cmd/protoc-gen-goclay@v3.1.0
 
 gen:
+	$(info #Generating implementation...)
 	protoc \
 		--go_out=. \
 		--go_opt=paths=source_relative \
@@ -19,5 +20,4 @@ gen:
 		--goclay_opt=force=false \
 		--goclay_opt=swagger=false \
 		--goclay_opt=tests=true \
-    pb/answerer/answerer.proto \
-    pb/greeter/greeter.proto
+		##PROTOFILES##

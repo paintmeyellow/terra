@@ -19,9 +19,7 @@ type CreateServiceDTO struct {
 	Protofiles  []string
 }
 
-func NewCreateServiceUcase(
-	gitInitUcase *GitInitUcase,
-	genMetricsUcase *GenMetricsUcase,
+func NewCreateServiceUcase(gitInitUcase *GitInitUcase, genMetricsUcase *GenMetricsUcase,
 ) *CreateServiceUcase {
 	return &CreateServiceUcase{
 		gitInitUcase:    gitInitUcase,
@@ -36,6 +34,8 @@ var terraMakefileTpl string
 var makefileTpl string
 
 func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceDTO) error {
+	terraMakefileTpl = strings.ReplaceAll(terraMakefileTpl, "##PROTOFILES##", strings.Join(dto.Protofiles, " \\\n\t\t"))
+
 	if err := ioutil.WriteFile("./terra.mk", []byte(terraMakefileTpl), 0644); err != nil {
 		return err
 	}
