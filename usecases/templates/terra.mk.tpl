@@ -5,6 +5,9 @@ GEN_GO_BIN:=$(DIR)/bin/protoc-gen-go
 GEN_GO_GRPC_BIN:=$(DIR)/bin/protoc-gen-go-grpc
 GEN_CLAY_BIN:=$(DIR)/bin/protoc-gen-goclay
 
+init:
+	go mod init repo.developzilla.com/adsterratech/##SERVICE_NAME##
+
 deps:
 	$(info #Installing binary dependencies...)
 	GOBIN=$(LOCAL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.30.0
@@ -14,3 +17,7 @@ deps:
 gen:
 	$(info #Generating implementation...)
 ##PROTOC##
+	go mod tidy
+
+test:
+	go test ./...

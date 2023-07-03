@@ -51,6 +51,8 @@ func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceD
 	}
 
 	terraMkTpl = strings.ReplaceAll(terraMkTpl, "##PROTOC##", protoc)
+	terraMkTpl = strings.ReplaceAll(terraMkTpl, "##SERVICE_NAME##", dto.ServiceName)
+
 	if err := ioutil.WriteFile("./terra.mk", []byte(terraMkTpl), 0644); err != nil {
 		return err
 	}
@@ -59,6 +61,7 @@ func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceD
 	}
 
 	commands := []string{
+		"make init",
 		"make deps",
 		"make gen",
 	}
