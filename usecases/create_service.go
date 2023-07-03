@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -42,9 +43,13 @@ var protocCommand string
 //go:embed templates/main.go.tpl
 var mainTpl string
 
-var repoPath = "github.com/paintmeyellow"
+var repoPath = "repo.developzilla.com/adsterratech"
 
-// var repoPath = "repo.developzilla.com/adsterratech"
+//go:embed templates/config.go.tpl
+var configTpl string
+
+//go:embed templates/config.json.tpl
+var configExampleTpl string
 
 func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceDTO) error {
 	var protoc string
@@ -112,15 +117,28 @@ func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceD
 		return err
 	}
 
-	// commands := []string{
-	// 	"make init",
-	// 	"make deps",
-	// 	"make gen",
-	// }
-	// output, err := exec.Command("/bin/sh", "-c", strings.Join(commands, "; ")).Output()
-	// if err != nil {
-	// 	return err
-	// }
-	// fmt.Println(string(output))
+	// generate config
+	os.MkdirAll("./internal/config/", os.ModePerm)
+	if err := ioutil.WriteFile("./internal/config/config.go", []byte(configTpl), 0644); err != nil {
+		return err
+	}
+	os.MkdirAll("./resources/", os.ModePerm)
+	if err := ioutil.WriteFile("./resources/config_example.json", []byte(configExampleTpl), 0644); err != nil {
+		return err
+	}
+	if err := ioutil.WriteFile("./resources/config.json", []byte(configExampleTpl), 0644); err != nil {
+		return err
+	}
+
+	commands := []string{
+		"make init",
+		"make deps",
+		"make gen",
+	}
+	output, err := exec.Command("/bin/sh", "-c", strings.Join(commands, "; ")).Output()
+	if err != nil {
+		return err
+	}
+	fmt.Println(string(output))
 	return nil
 }
