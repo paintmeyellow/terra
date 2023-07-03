@@ -6,7 +6,7 @@ GEN_GO_GRPC_BIN:=$(DIR)/bin/protoc-gen-go-grpc
 GEN_CLAY_BIN:=$(DIR)/bin/protoc-gen-goclay
 
 init:
-	go mod init repo.developzilla.com/adsterratech/##SERVICE_NAME##
+	go mod init ##MODULE##
 
 deps:
 	$(info #Installing binary dependencies...)

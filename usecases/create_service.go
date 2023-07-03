@@ -5,9 +5,11 @@ import (
 	_ "embed"
 	"fmt"
 	"io/ioutil"
-	"os/exec"
+	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/iancoleman/strcase"
 )
 
 type CreateServiceUcase struct {
@@ -37,8 +39,16 @@ var makefileTpl string
 //go:embed templates/protoc.tpl
 var protocCommand string
 
+//go:embed templates/main.go.tpl
+var mainTpl string
+
+var repoPath = "github.com/paintmeyellow"
+
+// var repoPath = "repo.developzilla.com/adsterratech"
+
 func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceDTO) error {
 	var protoc string
+	// generate Makefiles
 	for _, pf := range dto.Protofiles {
 		cleanPf := filepath.Clean(pf)
 		// same as filename
@@ -51,7 +61,7 @@ func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceD
 	}
 
 	terraMkTpl = strings.ReplaceAll(terraMkTpl, "##PROTOC##", protoc)
-	terraMkTpl = strings.ReplaceAll(terraMkTpl, "##SERVICE_NAME##", dto.ServiceName)
+	terraMkTpl = strings.ReplaceAll(terraMkTpl, "##MODULE##", fmt.Sprintf("%s/%s", repoPath, dto.ServiceName))
 
 	if err := ioutil.WriteFile("./terra.mk", []byte(terraMkTpl), 0644); err != nil {
 		return err
@@ -60,15 +70,57 @@ func (ucase *CreateServiceUcase) Handle(ctx context.Context, dto *CreateServiceD
 		return err
 	}
 
-	commands := []string{
-		"make init",
-		"make deps",
-		"make gen",
+	var (
+		imports      string
+		registerSvcs string
+	)
+	imports += fmt.Sprintf("\n\t\"%s/%s/internal/config\"", repoPath, dto.ServiceName)
+
+	for _, pf := range dto.Protofiles {
+		cleanPf := filepath.Clean(pf)
+		// same as filename
+		pkg := strings.TrimSuffix(filepath.Base(cleanPf), filepath.Ext(cleanPf))
+
+		implAlias := strcase.ToLowerCamel(pkg)
+		imports += fmt.Sprintf(
+			"\n\t%s \"%s/%s/internal/app/%s\"",
+			implAlias,
+			repoPath,
+			dto.ServiceName,
+			pkg,
+		)
+		pbAlias := fmt.Sprintf("%sPb", strcase.ToLowerCamel(pkg))
+		imports += fmt.Sprintf(
+			"\n\t%s \"%s/%s/pkg/%s\"",
+			pbAlias,
+			repoPath,
+			dto.ServiceName,
+			pkg,
+		)
+		implVar := fmt.Sprintf("%sImpl", strcase.ToLowerCamel(pkg))
+		svcVar := fmt.Sprintf("%sSvc", strcase.ToLowerCamel(pkg))
+		registerSvcs += fmt.Sprintf("\t%s := %s.New%s()\n", implVar, implAlias, strcase.ToCamel(pkg))
+		registerSvcs += fmt.Sprintf("\t%s := %s.New%sServiceDesc(%s)\n", svcVar, pbAlias, strcase.ToCamel(pkg), implVar)
+		registerSvcs += fmt.Sprintf("\t%s.RegisterGRPC(grpcServer)\n\n", svcVar)
 	}
-	output, err := exec.Command("/bin/sh", "-c", strings.Join(commands, "; ")).Output()
-	if err != nil {
+	mainTpl = strings.ReplaceAll(mainTpl, "##IMPORTS##", imports)
+	mainTpl = strings.ReplaceAll(mainTpl, "##REGISTER_SERVICES##", registerSvcs)
+
+	// generate main.go
+	os.MkdirAll(fmt.Sprintf("./cmd/%s/", dto.ServiceName), os.ModePerm)
+	if err := ioutil.WriteFile(fmt.Sprintf("./cmd/%s/main.go", dto.ServiceName), []byte(mainTpl), 0644); err != nil {
 		return err
 	}
-	fmt.Println(string(output))
+
+	// commands := []string{
+	// 	"make init",
+	// 	"make deps",
+	// 	"make gen",
+	// }
+	// output, err := exec.Command("/bin/sh", "-c", strings.Join(commands, "; ")).Output()
+	// if err != nil {
+	// 	return err
+	// }
+	// fmt.Println(string(output))
 	return nil
 }
