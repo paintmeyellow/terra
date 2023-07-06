@@ -23,7 +23,11 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
-##IMPORTS##
+
+	{{ range $proto := .ProtoFiles }}
+		{{ importPb $.Repo $proto }}
+		{{ importImpl $.Repo $proto }}
+	{{ end }}
 )
 
 var srvMetrics = grpcprom.NewServerMetrics(

@@ -45,13 +45,20 @@ func (g *Generator) GenerateService() error {
 }
 
 func (g *Generator) getMain() (*ResponseFile, error) {
-	filepath := filepath.Join("cmd", strcase.ToKebab(g.options.ServiceName), "main.go")
 	w := bytes.NewBuffer(nil)
-	if err := mainTemplate.Execute(w, nil); err != nil {
+	p := struct {
+		ProtoFiles []string
+		Repo       string
+	}{
+		ProtoFiles: g.options.ProtoFiles,
+		Repo:       filepath.Join(g.options.Namespace, strcase.ToDelimited(g.options.ServiceName, '_')),
+	}
+	if err := mainTemplate.Execute(w, p); err != nil {
 		return nil, err
 	}
+	filename := filepath.Join("cmd", strcase.ToKebab(g.options.ServiceName), "main.go")
 	file := ResponseFile{
-		Name:    filepath,
+		Name:    filename,
 		Content: w.String(),
 	}
 	return &file, nil

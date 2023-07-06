@@ -22,8 +22,8 @@ deps:
 gen:
 	$(info #Generating implementation...)
 {{ range $proto := .ProtoFiles }}
-	mkdir -p pkg/{{ $proto | kebabFileName }} && \
-	cd pkg/{{ $proto | kebabFileName }} && \
+	mkdir -p pkg/{{ $proto | fileName | kebab }} && \
+	cd pkg/{{ $proto | fileName | kebab }} && \
 	protoc -I../../api \
 		--plugin=protoc-gen-go=$(GEN_GO_BIN) --go_out=. \
 		--plugin=protoc-gen-go-grpc=$(GEN_GO_GRPC_BIN) --go-grpc_out=. \
