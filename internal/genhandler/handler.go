@@ -58,31 +58,31 @@ func (g *Generator) getMain() (*ResponseFile, error) {
 }
 
 func (g *Generator) getInternalMakefile() (*ResponseFile, error) {
-	filepath := "terra.mk"
 	w := bytes.NewBuffer(nil)
 	p := struct {
 		ProtoFiles []string
+		Repo       string
 	}{
 		ProtoFiles: g.options.ProtoFiles,
+		Repo:       filepath.Join(g.options.Namespace, strcase.ToDelimited(g.options.ServiceName, '_')),
 	}
 	if err := makefileTemplate.Execute(w, p); err != nil {
 		return nil, err
 	}
 	file := ResponseFile{
-		Name:    filepath,
+		Name:    "terra.mk",
 		Content: w.String(),
 	}
 	return &file, nil
 }
 
 func (g *Generator) getCleanMakefile() (*ResponseFile, error) {
-	filepath := "Makefile"
 	w := bytes.NewBuffer(nil)
 	if _, err := w.WriteString("include terra.mk"); err != nil {
 		return nil, err
 	}
 	file := ResponseFile{
-		Name:    filepath,
+		Name:    "Makefile",
 		Content: w.String(),
 	}
 	return &file, nil

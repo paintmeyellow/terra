@@ -9,6 +9,10 @@ import (
 	"github.com/paintmeyellow/terra/internal/genhandler"
 )
 
+const (
+	namespace = "repo.developzilla.com/adsterratech"
+)
+
 type Commands struct {
 }
 
@@ -41,6 +45,7 @@ func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error)
 			opts := []genhandler.Option{
 				genhandler.ServiceName(args[0]),
 				genhandler.ProtoFiles(protoFiles),
+				genhandler.Namespace(namespace),
 			}
 			g := genhandler.New(opts...)
 			if err := g.GenerateService(); err != nil {

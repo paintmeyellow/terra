@@ -11,7 +11,7 @@ GEN_GO_GRPC_BIN:=$(DIR)/bin/protoc-gen-go-grpc
 GEN_CLAY_BIN:=$(DIR)/bin/protoc-gen-goclay
 
 init:
-	go mod init ##MODULE##
+	go mod init {{ .Repo }}
 
 deps:
 	$(info #Installing binary dependencies...)

@@ -2,19 +2,26 @@ package genhandler
 
 type options struct {
 	ServiceName string
+	Namespace   string
 	ProtoFiles  []string
 }
 
 type Option func(*options)
 
-func ServiceName(serviceName string) Option {
+func ServiceName(name string) Option {
 	return func(o *options) {
-		o.ServiceName = serviceName
+		o.ServiceName = name
 	}
 }
 
-func ProtoFiles(protoFiles []string) Option {
+func ProtoFiles(pf []string) Option {
 	return func(o *options) {
-		o.ProtoFiles = protoFiles
+		o.ProtoFiles = pf
+	}
+}
+
+func Namespace(ns string) Option {
+	return func(o *options) {
+		o.Namespace = ns
 	}
 }
