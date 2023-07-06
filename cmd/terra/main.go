@@ -4,18 +4,12 @@ import (
 	"context"
 	"log"
 
-	"github.com/paintmeyellow/terra/commands"
-	"github.com/paintmeyellow/terra/usecases"
+	"github.com/paintmeyellow/terra/internal/command"
 )
 
 func main() {
 	// create and start CLI
-	cmds := commands.Commands{
-		CreateServiceUcase: usecases.NewCreateServiceUcase(
-			usecases.NewGitInitUcase(),
-			usecases.NewGetMetricsUcase(),
-		),
-	}
+	cmds := command.Commands{}
 	if err := cmds.Run(context.Background()); err != nil {
 		log.Fatalln(err)
 	}

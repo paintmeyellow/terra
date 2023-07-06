@@ -1,4 +1,4 @@
-package commands
+package command
 
 import (
 	"context"
@@ -6,11 +6,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/paintmeyellow/terra/usecases"
+	"github.com/paintmeyellow/terra/internal/genhandler"
 )
 
 type Commands struct {
-	CreateServiceUcase *usecases.CreateServiceUcase
 }
 
 func (cmds *Commands) Run(ctx context.Context) error {
@@ -29,7 +28,7 @@ func (cmds *Commands) Run(ctx context.Context) error {
 
 func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error) {
 	var (
-		protofiles []string
+		protoFiles []string
 	)
 	cmd := cobra.Command{
 		Use:     "init",
@@ -39,17 +38,16 @@ func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error)
 			if len(args) != 1 {
 				return errors.New("service name must be provided.")
 			}
-			dto := usecases.CreateServiceDTO{
-				ServiceName: args[0],
-				Protofiles:  protofiles,
+			opts := []genhandler.Option{
+				genhandler.ServiceName(args[0]),
+				genhandler.ProtoFiles(protoFiles),
 			}
-			if err := cmds.CreateServiceUcase.Handle(ctx, &dto); err != nil {
-				return err
-			}
+			g := genhandler.New(opts...)
+			g.GenerateService()
 			return nil
 		},
 	}
-	cmd.Flags().StringArrayVar(&protofiles, "proto", []string{}, "Path to .proto scheme")
+	cmd.Flags().StringArrayVar(&protoFiles, "proto", []string{}, "Path to .proto scheme")
 	if err := cmd.MarkFlagRequired("proto"); err != nil {
 		return nil, err
 	}
