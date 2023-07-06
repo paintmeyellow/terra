@@ -60,7 +60,12 @@ func (g *Generator) getMain() (*ResponseFile, error) {
 func (g *Generator) getInternalMakefile() (*ResponseFile, error) {
 	filepath := "terra.mk"
 	w := bytes.NewBuffer(nil)
-	if err := makefileTemplate.Execute(w, nil); err != nil {
+	p := struct {
+		ProtoFiles []string
+	}{
+		ProtoFiles: g.options.ProtoFiles,
+	}
+	if err := makefileTemplate.Execute(w, p); err != nil {
 		return nil, err
 	}
 	file := ResponseFile{
