@@ -43,7 +43,9 @@ func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error)
 				genhandler.ProtoFiles(protoFiles),
 			}
 			g := genhandler.New(opts...)
-			g.GenerateService()
+			if err := g.GenerateService(); err != nil {
+				return err
+			}
 			return nil
 		},
 	}

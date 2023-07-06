@@ -2,7 +2,9 @@ package genhandler
 
 import (
 	"bytes"
-	"fmt"
+	"path/filepath"
+
+	"github.com/iancoleman/strcase"
 )
 
 type Generator struct {
@@ -19,16 +21,26 @@ func New(opts ...Option) *Generator {
 	}
 }
 
-func (g *Generator) GenerateService() ([]byte, error) {
+func (g *Generator) GenerateService() error {
+	var files []*ResponseFile
+	main, err := g.getMain()
+	if err != nil {
+		return err
+	}
+	files = append(files, main)
+	return emitFiles(files)
+}
+
+func (g *Generator) getMain() (*ResponseFile, error) {
+	filepath := filepath.Join("cmd", strcase.ToKebab(g.options.ServiceName), "main.go")
 	w := bytes.NewBuffer(nil)
 	if err := mainTemplate.Execute(w, nil); err != nil {
 		return nil, err
 	}
-	fmt.Println(w.String())
-	return nil, nil
-}
-
-func (g *Generator) generateMain() {
+	return &ResponseFile{
+		Name:    filepath,
+		Content: w.String(),
+	}, nil
 
 }
 
