@@ -28,6 +28,19 @@ func (g *Generator) GenerateService() error {
 		return err
 	}
 	files = append(files, main)
+
+	internalMakefile, err := g.getInternalMakefile()
+	if err != nil {
+		return err
+	}
+	files = append(files, internalMakefile)
+
+	cleanMakefile, err := g.getCleanMakefile()
+	if err != nil {
+		return err
+	}
+	files = append(files, cleanMakefile)
+
 	return emitFiles(files)
 }
 
@@ -37,17 +50,35 @@ func (g *Generator) getMain() (*ResponseFile, error) {
 	if err := mainTemplate.Execute(w, nil); err != nil {
 		return nil, err
 	}
-	return &ResponseFile{
+	file := ResponseFile{
 		Name:    filepath,
 		Content: w.String(),
-	}, nil
-
+	}
+	return &file, nil
 }
 
-func (g *Generator) generateMakefile() {
-
+func (g *Generator) getInternalMakefile() (*ResponseFile, error) {
+	filepath := "terra.mk"
+	w := bytes.NewBuffer(nil)
+	if err := makefileTemplate.Execute(w, nil); err != nil {
+		return nil, err
+	}
+	file := ResponseFile{
+		Name:    filepath,
+		Content: w.String(),
+	}
+	return &file, nil
 }
 
-func (g *Generator) initRepo() {
-
+func (g *Generator) getCleanMakefile() (*ResponseFile, error) {
+	filepath := "Makefile"
+	w := bytes.NewBuffer(nil)
+	if _, err := w.WriteString("include terra.mk"); err != nil {
+		return nil, err
+	}
+	file := ResponseFile{
+		Name:    filepath,
+		Content: w.String(),
+	}
+	return &file, nil
 }

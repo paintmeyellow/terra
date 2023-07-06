@@ -1,0 +1,29 @@
+package genhandler
+
+import "text/template"
+
+var makefileTemplate = template.Must(template.New("main-go").Funcs(funcMap).Option().Parse(`
+DIR:=$(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+
+LOCAL_BIN:=$(DIR)/bin
+GEN_GO_BIN:=$(DIR)/bin/protoc-gen-go
+GEN_GO_GRPC_BIN:=$(DIR)/bin/protoc-gen-go-grpc
+GEN_CLAY_BIN:=$(DIR)/bin/protoc-gen-goclay
+
+init:
+	go mod init ##MODULE##
+
+deps:
+	$(info #Installing binary dependencies...)
+	GOBIN=$(LOCAL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.30.0
+	GOBIN=$(LOCAL_BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
+	GOBIN=$(LOCAL_BIN) go install github.com/utrack/clay/v3/cmd/protoc-gen-goclay@v3.1.0
+
+gen:
+	$(info #Generating implementation...)
+##PROTOC##
+	go mod tidy
+
+test:
+	go test ./...
+`))
