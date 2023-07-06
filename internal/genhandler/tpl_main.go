@@ -25,8 +25,8 @@ import (
 	"google.golang.org/grpc"
 
 	{{ range $proto := .ProtoFiles }}
-		{{ importPb $.Repo $proto }}
-		{{ importImpl $.Repo $proto }}
+		{{ $proto | fileName | lowerCamel }}Pb "{{ $.Repo }}/pkg/{{ $proto | fileName | kebab }}"
+		{{ $proto | fileName | lowerCamel }}Impl "{{ $.Repo }}/internal/app/{{ $proto | fileName | kebab }}"
 	{{ end }}
 )
 
@@ -50,7 +50,13 @@ func main() {
 		grpc.ChainStreamInterceptor(srvMetrics.StreamServerInterceptor()),
 	)
 
-##REGISTER_SERVICES##
+	{{ range $proto := .ProtoFiles }}
+		{{ $baseName := $proto | fileName | lowerCamel }}
+		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $baseName | camel }}()
+		{{ $baseName }}SvcPb := {{ $baseName }}Pb.New{{ $baseName | camel }}ServiceDesc({{ $baseName }}SvcImpl)
+		{{ $baseName }}SvcPb.RegisterGRPC(grpcServer)
+	{{ end }}
+
 	// register metrics
 	prometheus.MustRegister(srvMetrics)
 	srvMetrics.InitializeMetrics(grpcServer)
