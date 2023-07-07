@@ -11,6 +11,8 @@ type Generator struct {
 	options options
 }
 
+type ResponseFile_Func func() (*ResponseFile, error)
+
 func New(opts ...Option) *Generator {
 	o := options{}
 	for _, opt := range opts {
@@ -49,7 +51,7 @@ func (g *Generator) InitializeService() error {
 	}
 	return nil
 }
-func appendFiles(funcs ...func() (*ResponseFile, error)) ([]*ResponseFile, error) {
+func appendFiles(funcs ...ResponseFile_Func) ([]*ResponseFile, error) {
 	var files []*ResponseFile
 	for _, fn := range funcs {
 		file, err := fn()
