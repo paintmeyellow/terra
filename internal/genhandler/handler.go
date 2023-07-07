@@ -32,6 +32,7 @@ func (g *Generator) InitializeService() error {
 		g.getConfigJson,
 		g.getConfigExampleJson,
 		g.getGitignore,
+		g.getSonarProperties,
 	)
 	if err != nil {
 		return err
@@ -160,6 +161,25 @@ func (g *Generator) getGitignore() (*ResponseFile, error) {
 	}
 	file := ResponseFile{
 		Name:    ".gitignore",
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getSonarProperties() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	p := struct {
+		ServiceName string
+		Repo        string
+	}{
+		ServiceName: g.options.ServiceName,
+		Repo:        g.options.Repo(),
+	}
+	if err := sonarPropertiesTemplate.Execute(w, p); err != nil {
+		return nil, err
+	}
+	file := ResponseFile{
+		Name:    "sonar-project.properties",
 		Content: w.String(),
 	}
 	return &file, nil
