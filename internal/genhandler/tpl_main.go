@@ -24,6 +24,7 @@ import (
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 
+	"{{ $.Repo }}/internal/config"
 	{{ range $proto := .ProtoFiles }}
 		{{ $proto | fileName | lowerCamel }}Pb "{{ $.Repo }}/pkg/{{ $proto | fileName | kebab }}"
 		{{ $proto | fileName | lowerCamel }}Impl "{{ $.Repo }}/internal/app/{{ $proto | fileName | kebab }}"
