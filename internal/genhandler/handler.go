@@ -22,44 +22,30 @@ func New(opts ...Option) *Generator {
 }
 
 func (g *Generator) GenerateService() error {
-	var files []*ResponseFile
-	main, err := g.getMain()
+	files, err := appendFiles(
+		g.getMain,
+		g.getInternalMakefile,
+		g.getCleanMakefile,
+		g.getConfig,
+		g.getConfigJson,
+		g.getGitignore,
+	)
 	if err != nil {
 		return err
 	}
-	files = append(files, main)
-
-	internalMakefile, err := g.getInternalMakefile()
-	if err != nil {
-		return err
-	}
-	files = append(files, internalMakefile)
-
-	cleanMakefile, err := g.getCleanMakefile()
-	if err != nil {
-		return err
-	}
-	files = append(files, cleanMakefile)
-
-	config, err := g.getConfig()
-	if err != nil {
-		return err
-	}
-	files = append(files, config)
-
-	configJson, err := g.getConfigJson()
-	if err != nil {
-		return err
-	}
-	files = append(files, configJson)
-
-	gitignore, err := g.getGitignore()
-	if err != nil {
-		return err
-	}
-	files = append(files, gitignore)
-
 	return emitFiles(files)
+}
+
+func appendFiles(funcs ...func() (*ResponseFile, error)) ([]*ResponseFile, error) {
+	var files []*ResponseFile
+	for _, fn := range funcs {
+		file, err := fn()
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, file)
+	}
+	return files, nil
 }
 
 func (g *Generator) getMain() (*ResponseFile, error) {
