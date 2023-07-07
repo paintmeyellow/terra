@@ -47,6 +47,12 @@ func (g *Generator) GenerateService() error {
 	}
 	files = append(files, config)
 
+	configJson, err := g.getConfigJson()
+	if err != nil {
+		return err
+	}
+	files = append(files, configJson)
+
 	return emitFiles(files)
 }
 
@@ -107,6 +113,19 @@ func (g *Generator) getConfig() (*ResponseFile, error) {
 		return nil, err
 	}
 	filename := filepath.Join("internal", "config", "config.go")
+	file := ResponseFile{
+		Name:    filename,
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getConfigJson() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	if err := configJsonTemplate.Execute(w, nil); err != nil {
+		return nil, err
+	}
+	filename := filepath.Join("resources", "config.json")
 	file := ResponseFile{
 		Name:    filename,
 		Content: w.String(),
