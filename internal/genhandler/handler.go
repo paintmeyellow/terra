@@ -53,6 +53,12 @@ func (g *Generator) GenerateService() error {
 	}
 	files = append(files, configJson)
 
+	gitignore, err := g.getGitignore()
+	if err != nil {
+		return err
+	}
+	files = append(files, gitignore)
+
 	return emitFiles(files)
 }
 
@@ -128,6 +134,18 @@ func (g *Generator) getConfigJson() (*ResponseFile, error) {
 	filename := filepath.Join("resources", "config.json")
 	file := ResponseFile{
 		Name:    filename,
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getGitignore() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	if err := gitignoreTemplate.Execute(w, nil); err != nil {
+		return nil, err
+	}
+	file := ResponseFile{
+		Name:    ".gitignore",
 		Content: w.String(),
 	}
 	return &file, nil
