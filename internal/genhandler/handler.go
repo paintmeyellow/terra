@@ -30,6 +30,7 @@ func (g *Generator) InitializeService() error {
 		g.getCleanMakefile,
 		g.getConfig,
 		g.getConfigJson,
+		g.getConfigExampleJson,
 		g.getGitignore,
 	)
 	if err != nil {
@@ -132,6 +133,19 @@ func (g *Generator) getConfigJson() (*ResponseFile, error) {
 		return nil, err
 	}
 	filename := filepath.Join("resources", "config.json")
+	file := ResponseFile{
+		Name:    filename,
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getConfigExampleJson() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	if err := configJsonTemplate.Execute(w, nil); err != nil {
+		return nil, err
+	}
+	filename := filepath.Join("resources", "config_example.json")
 	file := ResponseFile{
 		Name:    filename,
 		Content: w.String(),
