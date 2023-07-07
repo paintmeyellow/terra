@@ -5,12 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
-)
 
-const (
-	green = "\033[32m"
-	red   = "\033[31m"
-	reset = "\033[0m"
+	"github.com/fatih/color"
 )
 
 type command struct {
@@ -19,39 +15,19 @@ type command struct {
 }
 
 func execCommands(commands []command) error {
-	for i, cmd := range commands {
-		success(fmt.Sprintf("%d. ", i+1))
-		if err := execCommand(cmd.cmd, cmd.args...); err != nil {
+	for i, c := range commands {
+		cmd := exec.Command(c.cmd, c.args...)
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+
+		out := fmt.Sprintf("%d. Running `%s %s`\n", i+1, c.cmd, strings.Join(c.args, " "))
+		color.Green(out)
+
+		if err := cmd.Run(); err != nil {
+			fmt.Fprintln(cmd.Stdout)
 			return err
 		}
+		fmt.Fprintln(cmd.Stdout)
 	}
 	return nil
-}
-
-func execCommand(command string, args ...string) error {
-	cmd := exec.Command(command, args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	success(fmt.Sprintf("Running `%s %s`\n", command, strings.Join(args, " ")))
-
-	defer fmt.Fprintln(cmd.Stdout)
-
-	if err := cmd.Run(); err != nil {
-		errorR(fmt.Sprintf("Error occured %s\n", err))
-		return err
-	}
-	return nil
-}
-
-func success(cmd string) {
-	fmt.Fprint(os.Stdout, green)
-	fmt.Fprint(os.Stdout, cmd)
-	fmt.Fprint(os.Stdout, reset)
-}
-
-func errorR(cmd string) {
-	fmt.Fprint(os.Stdout, red)
-	fmt.Fprint(os.Stdout, cmd)
-	fmt.Fprint(os.Stdout, reset)
 }

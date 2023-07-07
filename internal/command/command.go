@@ -3,7 +3,9 @@ package command
 import (
 	"context"
 	"errors"
+	"fmt"
 
+	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 
 	"github.com/paintmeyellow/terra/internal/genhandler"
@@ -37,7 +39,7 @@ func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error)
 	cmd := cobra.Command{
 		Use:     "init",
 		Short:   "Initialize service",
-		Example: "terra init demoservice --proto pb/demoservice/demo-service.proto",
+		Example: "terra init demoservice --proto api/demo-service.proto",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return errors.New("service name must be provided.")
@@ -48,8 +50,8 @@ func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error)
 				genhandler.Namespace(namespace),
 			}
 			g := genhandler.New(opts...)
-			if err := g.GenerateService(); err != nil {
-				return err
+			if err := g.InitializeService(); err != nil {
+				return fmt.Errorf(color.RedString(err.Error()))
 			}
 			return nil
 		},

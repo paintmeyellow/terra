@@ -21,7 +21,7 @@ func New(opts ...Option) *Generator {
 	}
 }
 
-func (g *Generator) GenerateService() error {
+func (g *Generator) InitializeService() error {
 	files, err := appendFiles(
 		g.getMain,
 		g.getInternalMakefile,
@@ -37,6 +37,8 @@ func (g *Generator) GenerateService() error {
 		return err
 	}
 	err = execCommands([]command{
+		{"git", []string{"init", "--initial-branch", "master"}},
+		{"git", []string{"remote", "add", "origin", g.options.Repo()}},
 		{"go", []string{"mod", "init", g.options.Repo()}},
 		{"make", []string{"deps"}},
 		{"make", []string{"gen"}},
