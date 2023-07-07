@@ -3,6 +3,9 @@ package genhandler
 import "text/template"
 
 var mainTemplate = template.Must(template.New("main.go").Funcs(funcMap).Option().Parse(`
+// Package main is the entry point for the Go program. It contains the main function
+// that is automatically executed when the program is run. This package serves as the
+// starting point and control center of the entire application.
 package main
 
 import (
@@ -33,21 +36,21 @@ import (
 	{{ end }}
 )
 
-var srvMetrics = grpcprom.NewServerMetrics(
-	grpcprom.WithServerHandlingTimeHistogram(),
-)
-
+//revive:disable-next-line:cognitive-complexity,cyclomatic
 func main() {
+	conf, err := config.Load("resources", "config", "json")
+	if err != nil {
+		panic(fmt.Sprintf("unable to load config: %s", err))
+	}
+
 	l := newLogger()
 	defer func() { _ = l.Sync() }()
 	zap.ReplaceGlobals(l)
 	log := l.Sugar()
 
-	conf, err := config.Load("resources", "config", "json")
-	if err != nil {
-		log.Fatalf("unable to load config: %s", err)
-	}
-
+	srvMetrics := grpcprom.NewServerMetrics(
+		grpcprom.WithServerHandlingTimeHistogram(),
+	)
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(srvMetrics.UnaryServerInterceptor()),
 		grpc.ChainStreamInterceptor(srvMetrics.StreamServerInterceptor()),
@@ -65,24 +68,12 @@ func main() {
 	srvMetrics.InitializeMetrics(grpcServer)
 
 	// create debug server
-	mux := http.NewServeMux()
-	mux.Handle("/metrics", promhttp.Handler())
-	mux.HandleFunc("/debug/pprof/", pprof.Index)
-	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
-	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
-	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
-	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	debugServer := createDebugServer(conf)
 
-	debugServer := http.Server{
-		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
-		ReadHeaderTimeout: time.Second,
-		Handler:           mux,
-	}
-
-	g, ctx := errgroup.WithContext(context.Background())
+	errg, ctx := errgroup.WithContext(context.Background())
 
 	// start gRPC server
-	g.Go(func() error {
+	errg.Go(func() error {
 		log.Info("starting grpc server...")
 		ln, err := net.Listen("tcp", net.JoinHostPort("", conf.GRPCServer.Port))
 		if err != nil {
@@ -95,7 +86,7 @@ func main() {
 	})
 
 	// start Debug server
-	g.Go(func() error {
+	errg.Go(func() error {
 		log.Info("starting debug server...")
 		err := debugServer.ListenAndServe()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -112,7 +103,7 @@ func main() {
 	case s := <-interrupt:
 		log.Info("got signal %s, attempting graceful shutdown", s)
 	case <-ctx.Done():
-		log.Fatal("context cancelled")
+		log.Info("context canceled")
 	}
 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -123,25 +114,40 @@ func main() {
 
 	log.Info("shutting down debug server...")
 	if err := debugServer.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("failed to gracefully shutdown debug server: %s", err)
+		log.Errorf("failed to gracefully shutdown debug server: %s", err)
+		return
 	}
 
-	if err := g.Wait(); err != nil {
-		log.Fatal(err)
+	if err := errg.Wait(); err != nil {
+		log.Error(err)
+		return
 	}
 	log.Info("servers gracefully stopped.")
 }
 
 func newLogger() *zap.Logger {
 	c := zap.NewProductionConfig()
-	c.Sampling = &zap.SamplingConfig{
-		Initial:    100,
-		Thereafter: 100,
-	}
 	c.Level = zap.NewAtomicLevelAt(zap.InfoLevel)
 	l, _ := c.Build(
 		zap.AddStacktrace(zap.ErrorLevel),
 	)
 	return l
+}
+
+func createDebugServer(conf *config.Config) *http.Server {
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", promhttp.Handler())
+	mux.HandleFunc("/debug/pprof/", pprof.Index)
+	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+
+	server := http.Server{
+		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
+		ReadHeaderTimeout: time.Second,
+		Handler:           mux,
+	}
+	return &server
 }
 `))

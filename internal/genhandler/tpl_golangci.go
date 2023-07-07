@@ -208,11 +208,17 @@ linters-settings:
       - name: useless-break
       - name: waitgroup-by-value
   depguard:
-    include-go-root: false
-    list-type: denylist
-    packages-with-error-message:
-      - github.com/pquerna/ffjson: Use github.com/mailru/easyjson instead.
-      - github.com/xlab/closer: This package is not recommended. Use golang.org/x/sync/errgroup with signal.NotifyContext instead.
+    rules:
+      main:
+        deny: 
+          - pkg: "github.com/sirupsen/logrus"
+            desc: not allowed
+          - pkg: "github.com/pquerna/ffjson"
+            desc: Use github.com/mailru/easyjson instead.
+          - pkg: "github.com/pkg/errors"
+            desc: Should be replaced by standard lib errors package
+          - pkg: "github.com/xlab/closer"
+            desc: This package is not recommended. Use golang.org/x/sync/errgroup with signal.NotifyContext instead. 
   wrapcheck:
     ignorePackageGlobs:
       - golang.org/x/sync/errgroup
