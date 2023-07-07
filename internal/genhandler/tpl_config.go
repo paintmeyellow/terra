@@ -13,16 +13,16 @@ import (
 )
 
 type Config struct {
-	GRPCServer GRPCServer ` + "`mapstructure:\"grpc_server\"`" + `
-	HTTPServer HTTPServer ` + "`mapstructure:\"http_server\"`" + `
+	GRPCServer GRPCServer ` + "`mapstructure:\"grpc_server\" validate:\"required\"`" + `
+	HTTPServer HTTPServer ` + "`mapstructure:\"http_server\" validate:\"required\"`" + `
 }
 
 type HTTPServer struct {
-	Port string ` + "`mapstructure:\"port\"`" + `
+	Port string ` + "`mapstructure:\"port\" validate:\"required\" example:\"9090\"`" + `
 }
 
 type GRPCServer struct {
-	Port string ` + "`mapstructure:\"port\"`" + `
+	Port string ` + "`mapstructure:\"port\" validate:\"required\" example:\"8080\"`" + `
 }
 
 // Load загружает конфигурацию.
@@ -47,16 +47,5 @@ func Load(configPath string, configName string, configType string) (*Config, err
 	}
 
 	return &conf, nil
-}
-`))
-
-var configJsonTemplate = template.Must(template.New("config.json").Funcs(funcMap).Option().Parse(`
-{
-  "grpc_server": {
-    "port": 8080
-  },
-  "http_server": {
-    "port": 9090
-  }
 }
 `))

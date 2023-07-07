@@ -24,15 +24,15 @@ func (cmds *Commands) Run(ctx context.Context) error {
 			DisableDefaultCmd: true,
 		},
 	}
-	createServiceCmd, err := cmds.createService(ctx)
+	initServiceCmd, err := cmds.initService(ctx)
 	if err != nil {
 		return err
 	}
-	rootCmd.AddCommand(createServiceCmd)
+	rootCmd.AddCommand(initServiceCmd)
 	return rootCmd.ExecuteContext(ctx)
 }
 
-func (cmds *Commands) createService(ctx context.Context) (*cobra.Command, error) {
+func (cmds *Commands) initService(ctx context.Context) (*cobra.Command, error) {
 	var (
 		protoFiles []string
 	)

@@ -29,8 +29,8 @@ func (g *Generator) InitializeService() error {
 		g.getInternalMakefile,
 		g.getCleanMakefile,
 		g.getConfig,
-		g.getConfigJson,
 		g.getGitignore,
+		g.getGen,
 	)
 	if err != nil {
 		return err
@@ -45,6 +45,7 @@ func (g *Generator) InitializeService() error {
 		{"make", []string{"deps"}},
 		{"make", []string{"gen"}},
 		{"go", []string{"mod", "tidy"}},
+		{"go", []string{"run", "cmd/gen/main.go", "config"}},
 	})
 	if err != nil {
 		return err
@@ -125,19 +126,6 @@ func (g *Generator) getConfig() (*ResponseFile, error) {
 	return &file, nil
 }
 
-func (g *Generator) getConfigJson() (*ResponseFile, error) {
-	w := bytes.NewBuffer(nil)
-	if err := configJsonTemplate.Execute(w, nil); err != nil {
-		return nil, err
-	}
-	filename := filepath.Join("resources", "config.json")
-	file := ResponseFile{
-		Name:    filename,
-		Content: w.String(),
-	}
-	return &file, nil
-}
-
 func (g *Generator) getGitignore() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	if err := gitignoreTemplate.Execute(w, nil); err != nil {
@@ -145,6 +133,24 @@ func (g *Generator) getGitignore() (*ResponseFile, error) {
 	}
 	file := ResponseFile{
 		Name:    ".gitignore",
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getGen() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	p := struct {
+		Repo string
+	}{
+		Repo: g.options.Repo(),
+	}
+	if err := genTemplate.Execute(w, p); err != nil {
+		return nil, err
+	}
+	filename := filepath.Join("cmd", "gen", "main.go")
+	file := ResponseFile{
+		Name:    filename,
 		Content: w.String(),
 	}
 	return &file, nil
