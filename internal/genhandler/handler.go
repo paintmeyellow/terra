@@ -33,6 +33,7 @@ func (g *Generator) InitializeService() error {
 		g.getConfigExampleJson,
 		g.getGitignore,
 		g.getSonarProperties,
+		g.getGitlabCI,
 	)
 	if err != nil {
 		return err
@@ -180,6 +181,25 @@ func (g *Generator) getSonarProperties() (*ResponseFile, error) {
 	}
 	file := ResponseFile{
 		Name:    "sonar-project.properties",
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getGitlabCI() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	p := struct {
+		ServiceName string
+		Ref         string
+	}{
+		ServiceName: g.options.ServiceName,
+		Ref:         g.options.CIRef,
+	}
+	if err := gitlabCITemplate.Execute(w, p); err != nil {
+		return nil, err
+	}
+	file := ResponseFile{
+		Name:    ".gitlab-ci.yml",
 		Content: w.String(),
 	}
 	return &file, nil

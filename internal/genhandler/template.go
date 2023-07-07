@@ -10,24 +10,13 @@ import (
 
 var (
 	funcMap = template.FuncMap{
-		"kebab":      kebab,
-		"lowerCamel": lowerCamel,
-		"camel":      camel,
 		"fileName":   fileName,
+		"kebab":      strcase.ToKebab,
+		"lowerCamel": strcase.ToLowerCamel,
+		"camel":      strcase.ToCamel,
+		"upper":      strings.ToUpper,
 	}
 )
-
-func kebab(fullPath string) string {
-	return strcase.ToKebab(fileName(fullPath))
-}
-
-func lowerCamel(fullPath string) string {
-	return strcase.ToLowerCamel(fileName(fullPath))
-}
-
-func camel(fullPath string) string {
-	return strcase.ToCamel(fileName(fullPath))
-}
 
 func fileName(fullPath string) string {
 	base := filepath.Base(fullPath)

@@ -12,7 +12,8 @@ import (
 )
 
 const (
-	namespace = "repo.developzilla.com/adsterratech"
+	namespace   = "repo.developzilla.com/adsterratech"
+	stableCIRef = "2023.07.5"
 )
 
 type Commands struct {
@@ -49,6 +50,7 @@ func (cmds *Commands) initService(ctx context.Context) (*cobra.Command, error) {
 				genhandler.ServiceName(args[0]),
 				genhandler.ProtoFiles(protoFiles),
 				genhandler.Namespace(namespace),
+				genhandler.CIRef(stableCIRef),
 			}
 			g := genhandler.New(opts...)
 			if err := g.InitializeService(); err != nil {
