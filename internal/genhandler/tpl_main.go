@@ -24,10 +24,12 @@ import (
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
 
-	"{{ $.Repo }}/internal/config"
+	{{ $repo := $.Repo }}
+	{{ $importConfig := printf "\"%s/internal/config\"" $repo }}
+	{{- $importConfig -}}
 	{{ range $proto := .ProtoFiles }}
-		{{ $proto | fileName | lowerCamel }}Pb "{{ $.Repo }}/pkg/{{ $proto | fileName | kebab }}"
-		{{ $proto | fileName | lowerCamel }}Impl "{{ $.Repo }}/internal/app/{{ $proto | fileName | kebab }}"
+		{{ $proto | fileName | lowerCamel }}Pb "{{ $repo }}/pkg/{{ $proto | fileName | kebab }}"
+		{{ $proto | fileName | lowerCamel }}Impl "{{ $repo }}/internal/app/{{ $proto | fileName | kebab }}"
 	{{ end }}
 )
 
