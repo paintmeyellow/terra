@@ -18,11 +18,11 @@ type Config struct {
 }
 
 type HTTPServer struct {
-	Port string ` + "`mapstructure:\"port\" validate:\"required\" example:\"9090\"`" + `
+	Port string ` + "`mapstructure:\"port\" validate:\"required\"`" + `
 }
 
 type GRPCServer struct {
-	Port string ` + "`mapstructure:\"port\" validate:\"required\" example:\"8080\"`" + `
+	Port string ` + "`mapstructure:\"port\" validate:\"required\"`" + `
 }
 
 // Load загружает конфигурацию.
@@ -47,5 +47,16 @@ func Load(configPath string, configName string, configType string) (*Config, err
 	}
 
 	return &conf, nil
+}
+`))
+
+var configJsonTemplate = template.Must(template.New("config.json").Funcs(funcMap).Option().Parse(`
+{
+  "grpc_server": {
+    "port": "8080"
+  },
+  "http_server": {
+    "port": "9090"
+  }
 }
 `))
