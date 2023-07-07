@@ -34,6 +34,7 @@ func (g *Generator) InitializeService() error {
 		g.getGitignore,
 		g.getSonarProperties,
 		g.getGitlabCI,
+		g.getGolangCI,
 	)
 	if err != nil {
 		return err
@@ -200,6 +201,18 @@ func (g *Generator) getGitlabCI() (*ResponseFile, error) {
 	}
 	file := ResponseFile{
 		Name:    ".gitlab-ci.yml",
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getGolangCI() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	if err := golangCITemplate.Execute(w, nil); err != nil {
+		return nil, err
+	}
+	file := ResponseFile{
+		Name:    ".golangci.yml",
 		Content: w.String(),
 	}
 	return &file, nil
