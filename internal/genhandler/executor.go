@@ -19,6 +19,7 @@ func execCommands(commands []command) error {
 		cmd := exec.Command(c.cmd, c.args...)
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
+		color.Output = os.Stdout
 
 		out := fmt.Sprintf("%d. Running `%s %s`\n", i+1, c.cmd, strings.Join(c.args, " "))
 		color.Green(out)
