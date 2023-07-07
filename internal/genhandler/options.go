@@ -1,9 +1,19 @@
 package genhandler
 
+import (
+	"path/filepath"
+
+	"github.com/iancoleman/strcase"
+)
+
 type options struct {
 	ServiceName string
 	Namespace   string
 	ProtoFiles  []string
+}
+
+func (o *options) Repo() string {
+	return filepath.Join(o.Namespace, strcase.ToDelimited(o.ServiceName, '_'))
 }
 
 type Option func(*options)

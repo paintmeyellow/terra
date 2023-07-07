@@ -37,9 +37,10 @@ func (g *Generator) GenerateService() error {
 		return err
 	}
 	err = execCommands([]command{
+		{"go", []string{"mod", "init", g.options.Repo()}},
 		{"make", []string{"deps"}},
-		{"make", []string{"init"}},
 		{"make", []string{"gen"}},
+		{"go", []string{"mod", "tidy"}},
 	})
 	if err != nil {
 		return err
@@ -65,7 +66,7 @@ func (g *Generator) getMain() (*ResponseFile, error) {
 		Repo       string
 	}{
 		ProtoFiles: g.options.ProtoFiles,
-		Repo:       filepath.Join(g.options.Namespace, strcase.ToDelimited(g.options.ServiceName, '_')),
+		Repo:       g.options.Repo(),
 	}
 	if err := mainTemplate.Execute(w, p); err != nil {
 		return nil, err
@@ -82,10 +83,8 @@ func (g *Generator) getInternalMakefile() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	p := struct {
 		ProtoFiles []string
-		Repo       string
 	}{
 		ProtoFiles: g.options.ProtoFiles,
-		Repo:       filepath.Join(g.options.Namespace, strcase.ToDelimited(g.options.ServiceName, '_')),
 	}
 	if err := makefileTemplate.Execute(w, p); err != nil {
 		return nil, err

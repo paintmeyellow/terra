@@ -3,16 +3,12 @@ package genhandler
 import "text/template"
 
 var makefileTemplate = template.Must(template.New("makefile").Funcs(funcMap).Option().Parse(`
-{{ $repo := $.Repo }}
 DIR:=$(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 LOCAL_BIN:=$(DIR)/bin
 GEN_GO_BIN:=$(DIR)/bin/protoc-gen-go
 GEN_GO_GRPC_BIN:=$(DIR)/bin/protoc-gen-go-grpc
 GEN_CLAY_BIN:=$(DIR)/bin/protoc-gen-goclay
-
-init:
-	go mod init {{ $repo }}
 
 deps:
 	$(info #Installing binary dependencies...)
@@ -32,7 +28,6 @@ gen:
 		--goclay_out=swagger=false,impl=true,impl_path=../../internal/app,impl_service_sub_dir=true,impl_type_name_tmpl="Implementation":. \
 		../../{{ $proto }}
 {{- end }}
-	go mod tidy
 
 test:
 	go test ./...
