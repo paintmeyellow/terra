@@ -2,7 +2,7 @@ package genhandler
 
 import "text/template"
 
-var makefileTemplate = template.Must(template.New("main-go").Funcs(funcMap).Option().Parse(`
+var makefileTemplate = template.Must(template.New("makefile").Funcs(funcMap).Option().Parse(`
 DIR:=$(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 LOCAL_BIN:=$(DIR)/bin

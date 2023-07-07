@@ -41,6 +41,12 @@ func (g *Generator) GenerateService() error {
 	}
 	files = append(files, cleanMakefile)
 
+	config, err := g.getConfig()
+	if err != nil {
+		return err
+	}
+	files = append(files, config)
+
 	return emitFiles(files)
 }
 
@@ -90,6 +96,19 @@ func (g *Generator) getCleanMakefile() (*ResponseFile, error) {
 	}
 	file := ResponseFile{
 		Name:    "Makefile",
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getConfig() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	if err := configTemplate.Execute(w, nil); err != nil {
+		return nil, err
+	}
+	filename := filepath.Join("internal", "config", "config.go")
+	file := ResponseFile{
+		Name:    filename,
 		Content: w.String(),
 	}
 	return &file, nil

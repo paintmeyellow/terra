@@ -2,7 +2,7 @@ package genhandler
 
 import "text/template"
 
-var mainTemplate = template.Must(template.New("main-go").Funcs(funcMap).Option().Parse(`
+var mainTemplate = template.Must(template.New("main.go").Funcs(funcMap).Option().Parse(`
 package main
 
 import (
