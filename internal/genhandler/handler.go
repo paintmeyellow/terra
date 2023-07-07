@@ -33,9 +33,19 @@ func (g *Generator) GenerateService() error {
 	if err != nil {
 		return err
 	}
-	return emitFiles(files)
+	if err = emitFiles(files); err != nil {
+		return err
+	}
+	err = execCommands([]command{
+		{"make", []string{"deps"}},
+		{"make", []string{"init"}},
+		{"make", []string{"gen"}},
+	})
+	if err != nil {
+		return err
+	}
+	return nil
 }
-
 func appendFiles(funcs ...func() (*ResponseFile, error)) ([]*ResponseFile, error) {
 	var files []*ResponseFile
 	for _, fn := range funcs {
