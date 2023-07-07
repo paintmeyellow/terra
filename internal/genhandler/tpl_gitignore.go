@@ -9,6 +9,9 @@ var gitignoreTemplate = template.Must(template.New(".gitignore").Funcs(funcMap).
 # Compiled Binaries
 bin/
 
+#Vendors
+vendor/
+
 # Resources
 resources/config.json
 
