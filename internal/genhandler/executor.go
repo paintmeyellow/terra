@@ -25,10 +25,8 @@ func execCommands(commands []command) error {
 		color.Green(out)
 
 		if err := cmd.Run(); err != nil {
-			fmt.Fprintln(cmd.Stdout)
 			return err
 		}
-		fmt.Fprintln(cmd.Stdout)
 	}
 	return nil
 }

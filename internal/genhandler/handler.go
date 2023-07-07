@@ -52,6 +52,17 @@ func (g *Generator) InitializeService() error {
 	}
 	return nil
 }
+
+func (g *Generator) GenerateConfig() error {
+	err := execCommands([]command{
+		{"go", []string{"run", "cmd/gen/main.go", "config"}},
+	})
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func appendFiles(funcs ...ResponseFile_Func) ([]*ResponseFile, error) {
 	var files []*ResponseFile
 	for _, fn := range funcs {
