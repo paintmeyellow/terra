@@ -64,7 +64,7 @@ func main() {
 	prometheus.MustRegister(srvMetrics)
 	srvMetrics.InitializeMetrics(grpcServer)
 
-	// create HTTP server
+	// create debug server
 	mux := http.NewServeMux()
 	mux.Handle("/metrics", promhttp.Handler())
 	mux.HandleFunc("/debug/pprof/", pprof.Index)
@@ -73,8 +73,8 @@ func main() {
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
 
-	httpServer := http.Server{
-		Addr:              net.JoinHostPort("", conf.HTTPServer.Port),
+	debugServer := http.Server{
+		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
 		ReadHeaderTimeout: time.Second,
 		Handler:           mux,
 	}
@@ -94,12 +94,12 @@ func main() {
 		return nil
 	})
 
-	// start HTTP server
+	// start Debug server
 	g.Go(func() error {
-		log.Info("starting http server...")
-		err := httpServer.ListenAndServe()
+		log.Info("starting debug server...")
+		err := debugServer.ListenAndServe()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return fmt.Errorf("failed to serve HTTP server: %w", err)
+			return fmt.Errorf("failed to serve debug server: %w", err)
 		}
 		return nil
 	})
@@ -121,9 +121,9 @@ func main() {
 	log.Info("shutting down gRPC server...")
 	grpcServer.GracefulStop()
 
-	log.Info("shutting down HTTP server...")
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("failed to gracefully shutdown HTTP server: %s", err)
+	log.Info("shutting down debug server...")
+	if err := debugServer.Shutdown(shutdownCtx); err != nil {
+		log.Fatalf("failed to gracefully shutdown debug server: %s", err)
 	}
 
 	if err := g.Wait(); err != nil {

@@ -14,10 +14,10 @@ import (
 
 type Config struct {
 	GRPCServer GRPCServer ` + "`mapstructure:\"grpc_server\" validate:\"required\"`" + `
-	HTTPServer HTTPServer ` + "`mapstructure:\"http_server\" validate:\"required\"`" + `
+	DebugServer DebugServer ` + "`mapstructure:\"debug_server\" validate:\"required\"`" + `
 }
 
-type HTTPServer struct {
+type DebugServer struct {
 	Port string ` + "`mapstructure:\"port\" validate:\"required\"`" + `
 }
 
@@ -55,7 +55,7 @@ var configJsonTemplate = template.Must(template.New("config.json").Funcs(funcMap
   "grpc_server": {
     "port": "8080"
   },
-  "http_server": {
+  "debug_server": {
     "port": "9090"
   }
 }
