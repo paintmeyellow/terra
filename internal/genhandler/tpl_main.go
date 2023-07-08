@@ -30,9 +30,9 @@ import (
 	{{ $repo := $.Repo }}
 	{{ $importConfig := printf "\"%s/internal/config\"" $repo }}
 	{{- $importConfig -}}
-	{{ range $proto := .ProtoFiles }}
-		{{ $proto | fileName | lowerCamel }}Pb "{{ $repo }}/pkg/{{ $proto | fileName | kebab }}"
-		{{ $proto | fileName | lowerCamel }}Impl "{{ $repo }}/internal/app/{{ $proto | fileName | kebab }}"
+	{{ range $svc := .ProtoServices }}
+		{{ $svc.Name | lowerCamel }}Pb "{{ $repo }}/pkg/{{ $svc.Name | kebab }}"
+		{{ $svc.Name | lowerCamel }}Impl "{{ $repo }}/internal/app/{{ $svc.Name | kebab }}"
 	{{ end }}
 )
 
@@ -56,8 +56,8 @@ func main() {
 		grpc.ChainStreamInterceptor(srvMetrics.StreamServerInterceptor()),
 	)
 
-	{{ range $proto := .ProtoFiles }}
-		{{ $baseName := $proto | fileName | lowerCamel }}
+	{{ range $svc := .ProtoServices }}
+		{{ $baseName := $svc.Name | lowerCamel }}
 		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $baseName | camel }}()
 		{{ $baseName }}SvcPb := {{ $baseName }}Pb.New{{ $baseName | camel }}ServiceDesc({{ $baseName }}SvcImpl)
 		{{ $baseName }}SvcPb.RegisterGRPC(grpcServer)

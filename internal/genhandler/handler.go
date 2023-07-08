@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/iancoleman/strcase"
+	"github.com/paintmeyellow/terra/internal/descriptor"
 )
 
 type Generator struct {
@@ -71,11 +72,11 @@ func appendFiles(funcs ...ResponseFile_Func) ([]*ResponseFile, error) {
 func (g *Generator) getMain() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	p := struct {
-		ProtoFiles []string
-		Repo       string
+		ProtoServices []descriptor.Service
+		Repo          string
 	}{
-		ProtoFiles: g.options.ProtoFiles,
-		Repo:       g.options.Repo(),
+		ProtoServices: g.options.ProtoServices,
+		Repo:          g.options.Repo(),
 	}
 	if err := mainTemplate.Execute(w, p); err != nil {
 		return nil, err
@@ -91,9 +92,9 @@ func (g *Generator) getMain() (*ResponseFile, error) {
 func (g *Generator) getInternalMakefile() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	p := struct {
-		ProtoFiles []string
+		ProtoServices []descriptor.Service
 	}{
-		ProtoFiles: g.options.ProtoFiles,
+		ProtoServices: g.options.ProtoServices,
 	}
 	if err := makefileTemplate.Execute(w, p); err != nil {
 		return nil, err
