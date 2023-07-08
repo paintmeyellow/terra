@@ -15,3 +15,19 @@ terra init <service_name> --proto <path_to_proto_file> [--proto <path_to_another
 ```bash
 terra init demoservice --proto api/demo-service.proto
 ```
+
+## Структура сгенерированного сервиса
+
+```bash
+- api/              # Директория с .proto файлами
+- cmd/              # Точка входа в сервис
+- doc/              # Документация
+- internal/         # Внутренняя кухня сервиса
+    - app/          # Директория с имплементацией бизнес-логики
+    - config/       # Конфигурирование сервиса
+- pkg/              # Директория с переиспользуемым кодом, .pb файлами (gRPC)
+- resources/        # Директория с ресурсами вашего сервиса
+- vendorpb/         # Директория с зависимостями для .proto файлов
+- Makefile          # Makefile для разработчика
+- terra.mk          # Makefile со вспомогательными командами
+```
