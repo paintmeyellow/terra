@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 )
 
 type File struct {
@@ -24,6 +25,10 @@ var deps = []File{
 
 func VendorAll() error {
 	for _, dep := range deps {
+		dir := filepath.Dir(dep.Out)
+		if err := ensureDir(dir); err != nil {
+			return err
+		}
 		if err := vendor(dep.URL, dep.Out); err != nil {
 			return err
 		}
@@ -46,6 +51,14 @@ func vendor(url, out string) error {
 
 	_, err = io.Copy(file, response.Body)
 	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func ensureDir(dir string) error {
+	err := os.MkdirAll(dir, os.ModePerm)
+	if err != nil && !os.IsExist(err) {
 		return err
 	}
 	return nil
