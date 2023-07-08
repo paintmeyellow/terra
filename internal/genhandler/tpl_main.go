@@ -1,3 +1,11 @@
+package genhandler
+
+import "text/template"
+
+var mainTemplate = template.Must(template.New("main.go").Funcs(funcMap).Option().Parse(`
+// Package main is the entry point for the Go program. It contains the main function
+// that is automatically executed when the program is run. This package serves as the
+// starting point and control center of the entire application.
 package main
 
 import (
@@ -18,35 +26,48 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc"
-##IMPORTS##
+
+	{{ $repo := $.Repo }}
+	{{ $importConfig := printf "\"%s/internal/config\"" $repo }}
+	{{- $importConfig -}}
+	{{- range $svc := .ProtoServices }}
+		{{ $svc.Name | lowerCamel }}Pb "{{ $repo }}/pkg/{{ $svc.Name | kebab }}"
+		{{ $svc.Name | lowerCamel }}Impl "{{ $repo }}/internal/app/{{ $svc.Name | kebab }}"
+	{{- end }}
 )
 
-var srvMetrics = grpcprom.NewServerMetrics(
-	grpcprom.WithServerHandlingTimeHistogram(),
-)
-
+//revive:disable-next-line:cognitive-complexity,cyclomatic
 func main() {
+	conf, err := config.Load("resources", "config", "json")
+	if err != nil {
+		panic(fmt.Sprintf("unable to load config: %s", err))
+	}
+
 	l := newLogger()
 	defer func() { _ = l.Sync() }()
 	zap.ReplaceGlobals(l)
 	log := l.Sugar()
 
-	conf, err := config.Load("resources", "config", "json")
-	if err != nil {
-		log.Fatalf("unable to load config: %s", err)
-	}
-
+	srvMetrics := grpcprom.NewServerMetrics(
+		grpcprom.WithServerHandlingTimeHistogram(),
+	)
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(srvMetrics.UnaryServerInterceptor()),
 		grpc.ChainStreamInterceptor(srvMetrics.StreamServerInterceptor()),
 	)
 
-##REGISTER_SERVICES##
+	{{ range $svc := .ProtoServices }}
+		{{ $baseName := $svc.Name | lowerCamel }}
+		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $baseName | camel }}()
+		{{ $baseName }}SvcPb := {{ $baseName }}Pb.New{{ $baseName | camel }}ServiceDesc({{ $baseName }}SvcImpl)
+		{{ $baseName }}SvcPb.RegisterGRPC(grpcServer)
+	{{ end }}
+
 	// register metrics
 	prometheus.MustRegister(srvMetrics)
 	srvMetrics.InitializeMetrics(grpcServer)
 
-	// create HTTP server
+	// create debug server
 	mux := http.NewServeMux()
 	mux.Handle("/metrics", promhttp.Handler())
 	mux.HandleFunc("/debug/pprof/", pprof.Index)
@@ -55,16 +76,16 @@ func main() {
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
 
-	httpServer := http.Server{
-		Addr:              net.JoinHostPort("", conf.HTTPServer.Port),
+	debugServer := http.Server{
+		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
 		ReadHeaderTimeout: time.Second,
 		Handler:           mux,
 	}
 
-	g, ctx := errgroup.WithContext(context.Background())
+	errg, ctx := errgroup.WithContext(context.Background())
 
 	// start gRPC server
-	g.Go(func() error {
+	errg.Go(func() error {
 		log.Info("starting grpc server...")
 		ln, err := net.Listen("tcp", net.JoinHostPort("", conf.GRPCServer.Port))
 		if err != nil {
@@ -76,12 +97,12 @@ func main() {
 		return nil
 	})
 
-	// start HTTP server
-	g.Go(func() error {
-		log.Info("starting http server...")
-		err := httpServer.ListenAndServe()
+	// start Debug server
+	errg.Go(func() error {
+		log.Info("starting debug server...")
+		err := debugServer.ListenAndServe()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return fmt.Errorf("failed to serve HTTP server: %w", err)
+			return fmt.Errorf("failed to serve debug server: %w", err)
 		}
 		return nil
 	})
@@ -94,7 +115,7 @@ func main() {
 	case s := <-interrupt:
 		log.Info("got signal %s, attempting graceful shutdown", s)
 	case <-ctx.Done():
-		log.Fatal("context cancelled")
+		log.Info("context canceled")
 	}
 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -103,26 +124,25 @@ func main() {
 	log.Info("shutting down gRPC server...")
 	grpcServer.GracefulStop()
 
-	log.Info("shutting down HTTP server...")
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("failed to gracefully shutdown HTTP server: %s", err)
+	log.Info("shutting down debug server...")
+	if err := debugServer.Shutdown(shutdownCtx); err != nil {
+		log.Errorf("failed to gracefully shutdown debug server: %s", err)
+		return
 	}
 
-	if err := g.Wait(); err != nil {
-		log.Fatal(err)
+	if err := errg.Wait(); err != nil {
+		log.Error(err)
+		return
 	}
 	log.Info("servers gracefully stopped.")
 }
 
 func newLogger() *zap.Logger {
 	c := zap.NewProductionConfig()
-	c.Sampling = &zap.SamplingConfig{
-		Initial:    100,
-		Thereafter: 100,
-	}
 	c.Level = zap.NewAtomicLevelAt(zap.InfoLevel)
 	l, _ := c.Build(
 		zap.AddStacktrace(zap.ErrorLevel),
 	)
 	return l
 }
+`))
