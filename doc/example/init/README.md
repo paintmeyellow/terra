@@ -1,4 +1,4 @@
-# Инициализация сервиса
+# Инициализация
 
 Команда init позволяет инициализировать новый сервис. Ниже приведены подробности о команде и ее использовании.
 
@@ -16,7 +16,7 @@ terra init <service_name> --proto <path_to_proto_file> [--proto <path_to_another
 terra init demoservice --proto api/demo-service.proto
 ```
 
-# Структура сгенерированного сервиса
+# Сгенерированная структура
 
 ```bash
 - api/              # Директория с .proto файлами
@@ -32,7 +32,7 @@ terra init demoservice --proto api/demo-service.proto
 - terra.mk          # Makefile со вспомогательными командами
 ```
 
-## Для запуска сервиса выполните
+## Для запуска выполните
 
 ```bash
 make run
