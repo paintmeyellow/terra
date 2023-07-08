@@ -32,7 +32,7 @@ terra init demoservice --proto api/demo-service.proto
 - terra.mk          # Makefile со вспомогательными командами
 ```
 
-Для запуска выполните:
+Для запуска сервиса выполните:
 
 ```bash
 make run
