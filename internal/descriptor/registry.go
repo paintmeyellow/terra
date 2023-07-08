@@ -73,7 +73,10 @@ func (reg *Registry) Enrich() error {
 			if err != nil {
 				return err
 			}
-			reg.files = *ff
+			ff.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
+				reg.files.RegisterFile(fd)
+				return true
+			})
 		}
 		return nil
 	})
@@ -96,6 +99,7 @@ type Service struct {
 
 func (reg *Registry) Services() []Service {
 	var services []Service
+	fmt.Println(reg.files)
 	reg.files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
 		for i := 0; i < fd.Services().Len(); i++ {
 			services = append(services, Service{
@@ -103,7 +107,7 @@ func (reg *Registry) Services() []Service {
 				Path: fd.Path(),
 			})
 		}
-		return false
+		return true
 	})
 	return services
 }
