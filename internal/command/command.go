@@ -3,10 +3,13 @@ package command
 import (
 	"context"
 	"errors"
+	"fmt"
 
+	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 
 	"github.com/paintmeyellow/terra/internal/descriptor"
+	"github.com/paintmeyellow/terra/internal/genhandler"
 	"github.com/paintmeyellow/terra/internal/vendorer"
 )
 
@@ -54,23 +57,21 @@ func (cmds *Commands) initService(ctx context.Context) (*cobra.Command, error) {
 			if err := reg.GenerateDescriptors(); err != nil {
 				return err
 			}
-			// defer reg.Sweep()
-			// if err := reg.Enrich(); err != nil {
-			// 	return err
-			// }
-			// fmt.Println(reg.Services())
-			// return nil
-			// opts := []genhandler.Option{
-			// 	genhandler.ServiceName(serviceName),
-			// 	genhandler.ProtoFiles(protoFiles),
-			// 	genhandler.ProtoServices(reg.Services()),
-			// 	genhandler.Namespace(namespace),
-			// 	genhandler.CIRef(stableCIRef),
-			// }
-			// g := genhandler.New(opts...)
-			// if err := g.InitializeService(); err != nil {
-			// 	return fmt.Errorf(color.RedString(err.Error()))
-			// }
+			defer reg.Sweep()
+			if err := reg.Enrich(); err != nil {
+				return err
+			}
+			opts := []genhandler.Option{
+				genhandler.ServiceName(serviceName),
+				genhandler.ProtoFiles(protoFiles),
+				genhandler.ProtoServices(reg.Services()),
+				genhandler.Namespace(namespace),
+				genhandler.CIRef(stableCIRef),
+			}
+			g := genhandler.New(opts...)
+			if err := g.InitializeService(); err != nil {
+				return fmt.Errorf(color.RedString(err.Error()))
+			}
 			return nil
 		},
 	}

@@ -84,7 +84,7 @@ func (reg *Registry) Sweep() {
 		base := filepath.Base(protofile)
 		ext := filepath.Ext(protofile)
 		filename := fmt.Sprintf("%s%s.pb", strings.TrimSuffix(base, ext), reg.descSuffix)
-		fullpath := fmt.Sprintf("%s%s", reg.tmpDir, filename)
+		fullpath := filepath.Join(reg.tmpDir, filename)
 		_ = os.Remove(fullpath)
 	}
 }
