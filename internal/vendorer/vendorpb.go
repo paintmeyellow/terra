@@ -1,0 +1,52 @@
+package vendorer
+
+import (
+	"io"
+	"net/http"
+	"os"
+)
+
+type File struct {
+	URL string
+	Out string
+}
+
+var deps = []File{
+	{
+		URL: "https://raw.githubusercontent.com/googleapis/googleapis/master/google/api/annotations.proto",
+		Out: "vendorpb/google/api/annotations.proto",
+	},
+	{
+		URL: "https://raw.githubusercontent.com/googleapis/googleapis/master/google/api/http.proto",
+		Out: "vendorpb/google/api/http.proto",
+	},
+}
+
+func VendorAll() error {
+	for _, dep := range deps {
+		if err := vendor(dep.URL, dep.Out); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func vendor(url, out string) error {
+	file, err := os.Create(out)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	response, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+
+	_, err = io.Copy(file, response.Body)
+	if err != nil {
+		return err
+	}
+	return nil
+}

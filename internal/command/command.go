@@ -8,7 +8,9 @@ import (
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 
+	"github.com/paintmeyellow/terra/internal/descriptor"
 	"github.com/paintmeyellow/terra/internal/genhandler"
+	"github.com/paintmeyellow/terra/internal/vendorer"
 )
 
 const (
@@ -46,9 +48,24 @@ func (cmds *Commands) initService(ctx context.Context) (*cobra.Command, error) {
 			if len(args) != 1 {
 				return errors.New("service name must be provided.")
 			}
+			serviceName := args[0]
+			if err := vendorer.VendorAll(); err != nil {
+				return err
+			}
+			reg := descriptor.NewRegistry(protoFiles)
+			if err := reg.GenerateDescriptors(); err != nil {
+				return err
+			}
+			defer reg.Sweep()
+			if err := reg.Enrich(); err != nil {
+				return err
+			}
+			fmt.Println(reg.Services())
+			return nil
 			opts := []genhandler.Option{
-				genhandler.ServiceName(args[0]),
+				genhandler.ServiceName(serviceName),
 				genhandler.ProtoFiles(protoFiles),
+				genhandler.ProtoServices(reg.Services()),
 				genhandler.Namespace(namespace),
 				genhandler.CIRef(stableCIRef),
 			}

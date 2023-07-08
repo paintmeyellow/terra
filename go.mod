@@ -7,6 +7,7 @@ require (
 	github.com/iancoleman/strcase v0.2.0
 	github.com/spf13/cobra v1.6.1
 	golang.org/x/tools v0.11.0
+	google.golang.org/protobuf v1.31.0
 )
 
 require (
