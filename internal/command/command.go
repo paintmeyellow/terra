@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/paintmeyellow/terra/internal/descriptor"
 	"github.com/paintmeyellow/terra/internal/vendorer"
 )
 
@@ -49,10 +50,10 @@ func (cmds *Commands) initService(ctx context.Context) (*cobra.Command, error) {
 			if err := vendorer.VendorAll(); err != nil {
 				return err
 			}
-			// reg := descriptor.NewRegistry(protoFiles)
-			// if err := reg.GenerateDescriptors(); err != nil {
-			// 	return err
-			// }
+			reg := descriptor.NewRegistry(protoFiles)
+			if err := reg.GenerateDescriptors(); err != nil {
+				return err
+			}
 			// defer reg.Sweep()
 			// if err := reg.Enrich(); err != nil {
 			// 	return err

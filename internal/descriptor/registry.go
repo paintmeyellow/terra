@@ -32,11 +32,14 @@ func NewRegistry(protofiles []string) *Registry {
 
 func (reg *Registry) GenerateDescriptors() error {
 	cmd := "protoc"
+	if err := ensureDir(reg.tmpDir); err != nil {
+		return err
+	}
 	for _, protofile := range reg.protofiles {
 		base := filepath.Base(protofile)
 		ext := filepath.Ext(protofile)
 		filename := fmt.Sprintf("%s%s.pb", strings.TrimSuffix(base, ext), reg.descSuffix)
-		fullpath := fmt.Sprintf("%s%s", reg.tmpDir, filename)
+		fullpath := filepath.Join(reg.tmpDir, filename)
 		args := []string{
 			"-I.:./vendorpb",
 			fmt.Sprintf("--descriptor_set_out=%s", fullpath),
@@ -111,6 +114,14 @@ func execCommand(command string, args ...string) error {
 	cmd.Stderr = os.Stderr
 
 	if err := cmd.Run(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func ensureDir(dir string) error {
+	err := os.MkdirAll(dir, os.ModePerm)
+	if err != nil && !os.IsExist(err) {
 		return err
 	}
 	return nil
