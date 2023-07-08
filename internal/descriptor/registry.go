@@ -99,7 +99,6 @@ type Service struct {
 
 func (reg *Registry) Services() []Service {
 	var services []Service
-	fmt.Println(reg.files)
 	reg.files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
 		for i := 0; i < fd.Services().Len(); i++ {
 			services = append(services, Service{

@@ -29,6 +29,9 @@ gen:
 		../../{{ $svc.Path }}
 {{- end }}
 
+run:
+	go run cmd/{{ .ServiceName }}/main.go
+
 test:
 	go test ./...
 

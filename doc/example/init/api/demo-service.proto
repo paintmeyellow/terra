@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+option go_package = "./;demoservice";
+
+import "google/api/annotations.proto";
+
+service DemoService {
+  rpc GetTheAnswer (AnswerRequest) returns (AnswerResponse) {
+    option (google.api.http) = {
+        get: "/answer"
+    };
+  }
+}
+
+message AnswerRequest {}
+
+message AnswerResponse {
+  string answer = 1;
+}

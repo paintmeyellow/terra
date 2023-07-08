@@ -92,8 +92,10 @@ func (g *Generator) getMain() (*ResponseFile, error) {
 func (g *Generator) getInternalMakefile() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	p := struct {
+		ServiceName   string
 		ProtoServices []descriptor.Service
 	}{
+		ServiceName:   g.options.ServiceName,
 		ProtoServices: g.options.ProtoServices,
 	}
 	if err := makefileTemplate.Execute(w, p); err != nil {
