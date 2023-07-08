@@ -30,10 +30,10 @@ import (
 	{{ $repo := $.Repo }}
 	{{ $importConfig := printf "\"%s/internal/config\"" $repo }}
 	{{- $importConfig -}}
-	{{ range $svc := .ProtoServices }}
+	{{- range $svc := .ProtoServices }}
 		{{ $svc.Name | lowerCamel }}Pb "{{ $repo }}/pkg/{{ $svc.Name | kebab }}"
 		{{ $svc.Name | lowerCamel }}Impl "{{ $repo }}/internal/app/{{ $svc.Name | kebab }}"
-	{{ end }}
+	{{- end }}
 )
 
 //revive:disable-next-line:cognitive-complexity,cyclomatic
@@ -68,7 +68,19 @@ func main() {
 	srvMetrics.InitializeMetrics(grpcServer)
 
 	// create debug server
-	debugServer := createDebugServer(conf)
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", promhttp.Handler())
+	mux.HandleFunc("/debug/pprof/", pprof.Index)
+	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+
+	debugServer := http.Server{
+		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
+		ReadHeaderTimeout: time.Second,
+		Handler:           mux,
+	}
 
 	errg, ctx := errgroup.WithContext(context.Background())
 
@@ -132,22 +144,5 @@ func newLogger() *zap.Logger {
 		zap.AddStacktrace(zap.ErrorLevel),
 	)
 	return l
-}
-
-func createDebugServer(conf *config.Config) *http.Server {
-	mux := http.NewServeMux()
-	mux.Handle("/metrics", promhttp.Handler())
-	mux.HandleFunc("/debug/pprof/", pprof.Index)
-	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
-	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
-	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
-	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
-
-	server := http.Server{
-		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
-		ReadHeaderTimeout: time.Second,
-		Handler:           mux,
-	}
-	return &server
 }
 `))
