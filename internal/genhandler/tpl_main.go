@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/flowchartsman/swaggerui"
 	grpcprom "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -75,6 +76,16 @@ func main() {
 	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	{{- if gt (len .ProtoServices) 1 }}
+		{{- range $svc := .ProtoServices -}}
+		{{ $path := printf "/swagger/%s" ($svc.Name | kebab) }}
+			mux.Handle("{{ $path }}/", http.StripPrefix("{{ $path }}",
+				swaggerui.Handler({{ $svc.Name | lowerCamel }}SvcPb.SwaggerDef())),
+			)
+		{{- end }}
+	{{- else }}
+		mux.Handle("/swagger/", http.StripPrefix("/swagger", swaggerui.Handler(demoServiceSvcPb.SwaggerDef())))
+	{{- end }}
 
 	debugServer := http.Server{
 		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
