@@ -60,8 +60,8 @@ func main() {
 	{{ range $svc := .ProtoServices }}
 		{{ $baseName := $svc.Name | lowerCamel }}
 		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $baseName | camel }}()
-		{{ $baseName }}SvcPb := {{ $baseName }}Pb.New{{ $baseName | camel }}ServiceDesc({{ $baseName }}SvcImpl)
-		{{ $baseName }}SvcPb.RegisterGRPC(grpcServer)
+		{{ $baseName }}SvcDesc := {{ $baseName }}SvcImpl.GetDescription()
+		{{ $baseName }}SvcDesc.RegisterGRPC(grpcServer)
 	{{ end }}
 
 	// register metrics
@@ -76,15 +76,11 @@ func main() {
 	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
-	{{- if gt (len .ProtoServices) 1 }}
-		{{- range $svc := .ProtoServices -}}
+	{{- range $svc := .ProtoServices -}}
 		{{ $path := printf "/swagger/%s" ($svc.Name | kebab) }}
 			mux.Handle("{{ $path }}/", http.StripPrefix("{{ $path }}",
-				swaggerui.Handler({{ $svc.Name | lowerCamel }}SvcPb.SwaggerDef())),
+				swaggerui.Handler({{ $svc.Name | lowerCamel }}SvcDesc.SwaggerDef())),
 			)
-		{{- end }}
-	{{- else }}
-		mux.Handle("/swagger/", http.StripPrefix("/swagger", swaggerui.Handler(demoServiceSvcPb.SwaggerDef())))
 	{{- end }}
 
 	debugServer := http.Server{

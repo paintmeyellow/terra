@@ -61,10 +61,10 @@ func Load(configPath, configName, configType string) (*Config, error) {
 var configJsonTemplate = template.Must(template.New("config.json").Funcs(funcMap).Option().Parse(`
 {
   "grpc_server": {
-    "port": "8080"
+    "port": "7000"
   },
   "debug_server": {
-    "port": "9090"
+    "port": "7001"
   }
 }
 `))
