@@ -1,3 +1,4 @@
+// Package genhandler
 package genhandler
 
 import (
@@ -12,7 +13,7 @@ type Generator struct {
 	options options
 }
 
-type ResponseFile_Func func() (*ResponseFile, error)
+type ResponseFileFunc func() (*ResponseFile, error)
 
 func New(opts ...Option) *Generator {
 	o := options{}
@@ -30,11 +31,9 @@ func (g *Generator) InitializeService() error {
 		g.getInternalMakefile,
 		g.getCleanMakefile,
 		g.getConfig,
-		g.getConfigJson,
-		g.getConfigExampleJson,
+		g.getConfigJSON,
+		g.getConfigExampleJSON,
 		g.getGitignore,
-		g.getSonarProperties,
-		g.getGitlabCI,
 		g.getGolangCI,
 	)
 	if err != nil {
@@ -57,7 +56,7 @@ func (g *Generator) InitializeService() error {
 	return nil
 }
 
-func appendFiles(funcs ...ResponseFile_Func) ([]*ResponseFile, error) {
+func appendFiles(funcs ...ResponseFileFunc) ([]*ResponseFile, error) {
 	var files []*ResponseFile
 	for _, fn := range funcs {
 		file, err := fn()
@@ -133,7 +132,7 @@ func (g *Generator) getConfig() (*ResponseFile, error) {
 	return &file, nil
 }
 
-func (g *Generator) getConfigJson() (*ResponseFile, error) {
+func (g *Generator) getConfigJSON() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	if err := configJsonTemplate.Execute(w, nil); err != nil {
 		return nil, err
@@ -146,7 +145,7 @@ func (g *Generator) getConfigJson() (*ResponseFile, error) {
 	return &file, nil
 }
 
-func (g *Generator) getConfigExampleJson() (*ResponseFile, error) {
+func (g *Generator) getConfigExampleJSON() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	if err := configJsonTemplate.Execute(w, nil); err != nil {
 		return nil, err
@@ -166,44 +165,6 @@ func (g *Generator) getGitignore() (*ResponseFile, error) {
 	}
 	file := ResponseFile{
 		Name:    ".gitignore",
-		Content: w.String(),
-	}
-	return &file, nil
-}
-
-func (g *Generator) getSonarProperties() (*ResponseFile, error) {
-	w := bytes.NewBuffer(nil)
-	p := struct {
-		ServiceName string
-		Repo        string
-	}{
-		ServiceName: g.options.ServiceName,
-		Repo:        g.options.Repo(),
-	}
-	if err := sonarPropertiesTemplate.Execute(w, p); err != nil {
-		return nil, err
-	}
-	file := ResponseFile{
-		Name:    "sonar-project.properties",
-		Content: w.String(),
-	}
-	return &file, nil
-}
-
-func (g *Generator) getGitlabCI() (*ResponseFile, error) {
-	w := bytes.NewBuffer(nil)
-	p := struct {
-		ServiceName string
-		Ref         string
-	}{
-		ServiceName: g.options.ServiceName,
-		Ref:         g.options.CIRef,
-	}
-	if err := gitlabCITemplate.Execute(w, p); err != nil {
-		return nil, err
-	}
-	file := ResponseFile{
-		Name:    ".gitlab-ci.yml",
 		Content: w.String(),
 	}
 	return &file, nil

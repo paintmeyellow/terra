@@ -10,7 +10,6 @@ import (
 type options struct {
 	ServiceName   string
 	Namespace     string
-	CIRef         string
 	ProtoFiles    []string
 	ProtoServices []descriptor.Service
 }
@@ -36,12 +35,6 @@ func ProtoFiles(pf []string) Option {
 func Namespace(ns string) Option {
 	return func(o *options) {
 		o.Namespace = ns
-	}
-}
-
-func CIRef(ref string) Option {
-	return func(o *options) {
-		o.CIRef = ref
 	}
 }
 

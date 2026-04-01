@@ -12,9 +12,11 @@ GEN_CLAY_BIN:=$(DIR)/bin/protoc-gen-goclay
 
 deps:
 	$(info #Installing binary dependencies...)
-	GOBIN=$(LOCAL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.30.0
-	GOBIN=$(LOCAL_BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
-	GOBIN=$(LOCAL_BIN) go install github.com/utrack/clay/v3/cmd/protoc-gen-goclay@v3.1.0
+	GOBIN=$(LOCAL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+	GOBIN=$(LOCAL_BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.1
+	GOBIN=$(LOCAL_BIN) go install github.com/utrack/clay/v3/cmd/protoc-gen-goclay@v3.2.0
+	go get google.golang.org/genproto/googleapis/api@latest
+	go get google.golang.org/genproto/googleapis/rpc@latest
 
 gen:
 	$(info #Generating implementation...)

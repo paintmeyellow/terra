@@ -1,6 +1,6 @@
 module github.com/paintmeyellow/terra
 
-go 1.20
+go 1.26
 
 require (
 	github.com/fatih/color v1.15.0
