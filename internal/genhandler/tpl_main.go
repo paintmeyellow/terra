@@ -94,7 +94,8 @@ func main() {
 	// start gRPC server
 	errg.Go(func() error {
 		log.Info("starting grpc server...")
-		ln, err := net.Listen("tcp", net.JoinHostPort("", conf.GRPCServer.Port))
+		lc := net.ListenConfig{}
+		ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort("", conf.GRPCServer.Port))
 		if err != nil {
 			return fmt.Errorf("failed to listen: %w", err)
 		}
