@@ -18,18 +18,25 @@ import (
 // Config represents the configuration settings for the program.
 type Config struct {
 	GRPCServer GRPCServer ` + "`mapstructure:\"grpc_server\" validate:\"required\"`" + `
+	GatewayServer GatewayServer ` + "`mapstructure:\"gateway_server\" validate:\"required\"`" + `
 	DebugServer DebugServer ` + "`mapstructure:\"debug_server\" validate:\"required\"`" + `
 }
 
 // DebugServer holds the configuration for the debug server.
 type DebugServer struct {
-	// Port specifies the port on which the GRPC server should listen.
+	// Port specifies the port on which the server should listen.
 	Port string ` + "`mapstructure:\"port\" validate:\"required\"`" + `
 }
 
 // GRPCServer holds the configuration for the GRPC server.
 type GRPCServer struct {
-	// Port specifies the port on which the debug server should listen.
+	// Port specifies the port on which the server should listen.
+	Port string ` + "`mapstructure:\"port\" validate:\"required\"`" + `
+}
+
+// GatewayServer holds the configuration for the gateway server.
+type GatewayServer struct {
+	// Port specifies the port on which the server should listen.
 	Port string ` + "`mapstructure:\"port\" validate:\"required\"`" + `
 }
 
@@ -58,13 +65,16 @@ func Load(configPath, configName, configType string) (*Config, error) {
 }
 `))
 
-var configJsonTemplate = template.Must(template.New("config.json").Funcs(funcMap).Option().Parse(`
+var configJSONTemplate = template.Must(template.New("config.json").Funcs(funcMap).Option().Parse(`
 {
   "grpc_server": {
     "port": "7000"
   },
-  "debug_server": {
+  "gateway_server": {
     "port": "7001"
+  },
+  "debug_server": {
+    "port": "7002"
   }
 }
 `))

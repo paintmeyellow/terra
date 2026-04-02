@@ -22,6 +22,7 @@ import (
 
 	"github.com/flowchartsman/swaggerui"
 	grpcprom "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
@@ -57,31 +58,43 @@ func main() {
 		grpc.ChainStreamInterceptor(srvMetrics.StreamServerInterceptor()),
 	)
 
+	gwMux := runtime.NewServeMux()
+	mux := http.NewServeMux()
+	mux.Handle("/", gwMux)
+
 	{{ range $svc := .ProtoServices }}
 		{{ $baseName := $svc.Name | lowerCamel }}
 		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $baseName | camel }}()
 		{{ $baseName }}SvcDesc := {{ $baseName }}SvcImpl.GetDescription()
 		{{ $baseName }}SvcDesc.RegisterGRPC(grpcServer)
+
+		err = {{ $baseName }}Pb.Register{{ $svc.Name | camel }}HandlerServer(context.Background(), gwMux, {{ $baseName }}SvcImpl)
+		if err != nil {
+			log.Fatal(err)
+		}
+		mux.Handle("/swagger/{{ $svc.Name | kebab }}/", http.StripPrefix("/swagger/{{ $svc.Name | kebab }}",
+			swaggerui.Handler({{ $baseName }}SvcDesc.SwaggerDef())),
+		)
 	{{ end }}
+
+	gatewayServer := http.Server{
+		Addr:              net.JoinHostPort("", conf.GatewayServer.Port),
+		ReadHeaderTimeout: time.Second,
+		Handler:           withCORS(mux),
+	}
 
 	// register metrics
 	prometheus.MustRegister(srvMetrics)
 	srvMetrics.InitializeMetrics(grpcServer)
 
 	// create debug server
-	mux := http.NewServeMux()
+	mux = http.NewServeMux()
 	mux.Handle("/metrics", promhttp.Handler())
 	mux.HandleFunc("/debug/pprof/", pprof.Index)
 	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
 	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
-	{{- range $svc := .ProtoServices -}}
-		{{ $path := printf "/swagger/%s" ($svc.Name | kebab) }}
-			mux.Handle("{{ $path }}/", http.StripPrefix("{{ $path }}",
-				swaggerui.Handler({{ $svc.Name | lowerCamel }}SvcDesc.SwaggerDef())),
-			)
-	{{- end }}
 
 	debugServer := http.Server{
 		Addr:              net.JoinHostPort("", conf.DebugServer.Port),
@@ -101,6 +114,16 @@ func main() {
 		}
 		if err := grpcServer.Serve(ln); err != nil {
 			return fmt.Errorf("failed to serve gRPC server: %w", err)
+		}
+		return nil
+	})
+
+	// start gateway server
+	errg.Go(func() error {
+		log.Info("starting gateway server...")
+		err := gatewayServer.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("failed to serve gateway server: %w", err)
 		}
 		return nil
 	})
@@ -132,6 +155,12 @@ func main() {
 	log.Info("shutting down gRPC server...")
 	grpcServer.GracefulStop()
 
+	log.Info("shutting down gateway server...")
+	if err := gatewayServer.Shutdown(shutdownCtx); err != nil {
+		log.Errorf("failed to gracefully shutdown gateway server: %s", err)
+		return
+	}
+
 	log.Info("shutting down debug server...")
 	if err := debugServer.Shutdown(shutdownCtx); err != nil {
 		log.Errorf("failed to gracefully shutdown debug server: %s", err)
@@ -152,5 +181,19 @@ func newLogger() *zap.Logger {
 		zap.AddStacktrace(zap.ErrorLevel),
 	)
 	return l
+}
+
+func withCORS(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization, X-CSRF-Token")
+
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
 }
 `))

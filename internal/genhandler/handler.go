@@ -134,7 +134,7 @@ func (g *Generator) getConfig() (*ResponseFile, error) {
 
 func (g *Generator) getConfigJSON() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
-	if err := configJsonTemplate.Execute(w, nil); err != nil {
+	if err := configJSONTemplate.Execute(w, nil); err != nil {
 		return nil, err
 	}
 	filename := filepath.Join("resources", "config.json")
@@ -147,7 +147,7 @@ func (g *Generator) getConfigJSON() (*ResponseFile, error) {
 
 func (g *Generator) getConfigExampleJSON() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
-	if err := configJsonTemplate.Execute(w, nil); err != nil {
+	if err := configJSONTemplate.Execute(w, nil); err != nil {
 		return nil, err
 	}
 	filename := filepath.Join("resources", "config_example.json")
