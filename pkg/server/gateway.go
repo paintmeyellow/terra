@@ -42,25 +42,33 @@ func (s *GatewayServer) RegisterHandler(h HTTPRegistrar) {
 	s.handlers = append(s.handlers, h)
 }
 
-func (s *GatewayServer) Start(ctx context.Context) error {
+func (s *GatewayServer) setupHandler(ctx context.Context) (http.Handler, error) {
 	gwMux := runtime.NewServeMux()
-	opts := []grpc.DialOption{
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-	}
+	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+
 	for _, h := range s.handlers {
-		err := h(ctx, gwMux, s.grpcAddr, opts)
-		if err != nil {
-			return fmt.Errorf("register handler from endpoint: %w", err)
+		if err := h(ctx, gwMux, s.grpcAddr, opts); err != nil {
+			return nil, fmt.Errorf("register handler from endpoint: %w", err)
 		}
 	}
+
 	mux := http.NewServeMux()
 	mux.Handle("/", gwMux)
 	for name, content := range s.swaggerDefs {
 		mux.Handle("/swagger/"+name+"/", http.StripPrefix("/swagger/"+name, swaggerui.Handler(content)))
 	}
-	s.httpServer.Handler = withCORS(mux)
 
-	err := s.httpServer.ListenAndServe()
+	return withCORS(mux), nil
+}
+
+func (s *GatewayServer) Start(ctx context.Context) error {
+	h, err := s.setupHandler(ctx)
+	if err != nil {
+		return fmt.Errorf("setup handler: %w", err)
+	}
+	s.httpServer.Handler = h
+
+	err = s.httpServer.ListenAndServe()
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("serve gateway server: %w", err)
 	}

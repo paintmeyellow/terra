@@ -24,7 +24,7 @@ func NewDebugServer(port string) *DebugServer {
 	}
 }
 
-func (s *DebugServer) Start(ctx context.Context) error {
+func routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/metrics", promhttp.Handler())
 	mux.HandleFunc("/debug/pprof/", pprof.Index)
@@ -32,9 +32,11 @@ func (s *DebugServer) Start(ctx context.Context) error {
 	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	return mux
+}
 
-	s.httpServer.Handler = mux
-
+func (s *DebugServer) Start(ctx context.Context) error {
+	s.httpServer.Handler = routes()
 	return s.httpServer.ListenAndServe()
 }
 

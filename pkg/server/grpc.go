@@ -4,31 +4,21 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"net/http"
 
-	grpcprom "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
-	"github.com/prometheus/client_golang/prometheus"
-	"github.com/utrack/clay/v3/transport"
 	"google.golang.org/grpc"
 )
 
-type GRPCServer struct {
-	grpcServer    *grpc.Server
-	gatewayServer *http.Server
-	port          string
+type ServiceDesc interface {
+	RegisterGRPC(srv *grpc.Server)
 }
 
-func NewGRPCServer(port string) *GRPCServer {
-	m := grpcprom.NewServerMetrics(
-		grpcprom.WithServerHandlingTimeHistogram(),
-	)
-	srv := grpc.NewServer(
-		grpc.ChainUnaryInterceptor(m.UnaryServerInterceptor()),
-		grpc.ChainStreamInterceptor(m.StreamServerInterceptor()),
-	)
-	// register metrics
-	prometheus.MustRegister(m)
-	m.InitializeMetrics(srv)
+type GRPCServer struct {
+	grpcServer *grpc.Server
+	port       string
+}
+
+func NewGRPCServer(port string, opts ...grpc.ServerOption) *GRPCServer {
+	srv := grpc.NewServer(opts...)
 
 	return &GRPCServer{
 		port:       port,
@@ -36,7 +26,7 @@ func NewGRPCServer(port string) *GRPCServer {
 	}
 }
 
-func (s *GRPCServer) Register(svc transport.ServiceDesc) {
+func (s *GRPCServer) Register(svc ServiceDesc) {
 	svc.RegisterGRPC(s.grpcServer)
 }
 
