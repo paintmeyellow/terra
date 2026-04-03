@@ -22,7 +22,7 @@ import (
 func main() {
 	conf, err := config.Load("resources", "config", "json")
 	if err != nil {
-		panic(fmt.Sprintf("unable to load config: %s", err))
+		log.Fatalf("load config: %s", err)
 	}
 
 	ctx := context.Background()
@@ -36,7 +36,7 @@ func main() {
 	application.RegisterServices()
 
 	if err := application.Start(ctx); err != nil {
-		log.Fatalf("start application %s", err)
+		log.Fatalf("start application: %s", err)
 	}
 }
 `))
