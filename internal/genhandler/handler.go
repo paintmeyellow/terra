@@ -35,6 +35,8 @@ func (g *Generator) InitializeService() error {
 		g.getConfigExampleJSON,
 		g.getGitignore,
 		g.getGolangCI,
+		g.getApp,
+		g.getServices,
 	)
 	if err != nil {
 		return err
@@ -46,6 +48,7 @@ func (g *Generator) InitializeService() error {
 		{"git", []string{"init", "--initial-branch", "master"}},
 		{"git", []string{"remote", "add", "origin", g.options.Repo()}},
 		{"go", []string{"mod", "init", g.options.Repo()}},
+		{"go", []string{"mod", "edit", "-replace", "github.com/paintmeyellow/terra=../terra"}},
 		{"make", []string{"deps"}},
 		{"make", []string{"gen"}},
 		{"go", []string{"mod", "tidy"}},
@@ -71,11 +74,9 @@ func appendFiles(funcs ...ResponseFileFunc) ([]*ResponseFile, error) {
 func (g *Generator) getMain() (*ResponseFile, error) {
 	w := bytes.NewBuffer(nil)
 	p := struct {
-		ProtoServices []descriptor.Service
-		Repo          string
+		Repo string
 	}{
-		ProtoServices: g.options.ProtoServices,
-		Repo:          g.options.Repo(),
+		Repo: g.options.Repo(),
 	}
 	if err := mainTemplate.Execute(w, p); err != nil {
 		return nil, err
@@ -177,6 +178,39 @@ func (g *Generator) getGolangCI() (*ResponseFile, error) {
 	}
 	file := ResponseFile{
 		Name:    ".golangci.yml",
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getApp() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	if err := appTemplate.Execute(w, nil); err != nil {
+		return nil, err
+	}
+	filename := filepath.Join("internal", "app", "app.go")
+	file := ResponseFile{
+		Name:    filename,
+		Content: w.String(),
+	}
+	return &file, nil
+}
+
+func (g *Generator) getServices() (*ResponseFile, error) {
+	w := bytes.NewBuffer(nil)
+	p := struct {
+		ProtoServices []descriptor.Service
+		Repo          string
+	}{
+		ProtoServices: g.options.ProtoServices,
+		Repo:          g.options.Repo(),
+	}
+	if err := servicesTemplate.Execute(w, p); err != nil {
+		return nil, err
+	}
+	filename := filepath.Join("internal", "app", "services.go")
+	file := ResponseFile{
+		Name:    filename,
 		Content: w.String(),
 	}
 	return &file, nil
