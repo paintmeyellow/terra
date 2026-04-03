@@ -2,7 +2,6 @@ package descriptor
 
 import (
 	"fmt"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,7 +16,7 @@ import (
 
 type Registry struct {
 	protofiles []string
-	files      protoregistry.Files
+	files      *protoregistry.Files
 	tmpDir     string
 	descSuffix string
 }
@@ -53,33 +52,46 @@ func (reg *Registry) GenerateDescriptors() error {
 }
 
 func (reg *Registry) Enrich() error {
+	if reg.files == nil {
+		reg.files = &protoregistry.Files{}
+	}
 	return filepath.Walk(reg.tmpDir, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
+		if err != nil || info.IsDir() || !strings.HasSuffix(info.Name(), reg.descSuffix+".pb") {
 			return err
 		}
-		if strings.HasSuffix(info.Name(), fmt.Sprintf("%s.pb", reg.descSuffix)) {
-			content, err := ioutil.ReadFile(path)
-			if err != nil {
-				return err
-			}
-			fds := &descriptorpb.FileDescriptorSet{}
-			if err := proto.Unmarshal(content, fds); err != nil {
-				return err
-			}
-			opts := protodesc.FileOptions{
-				AllowUnresolvable: true,
-			}
-			ff, err := opts.NewFiles(fds)
-			if err != nil {
-				return err
-			}
-			ff.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
-				reg.files.RegisterFile(fd)
-				return true
-			})
+
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("read file %s: %w", path, err)
 		}
-		return nil
+
+		fds := &descriptorpb.FileDescriptorSet{}
+		if err := proto.Unmarshal(content, fds); err != nil {
+			return fmt.Errorf("unmarshal %s: %w", path, err)
+		}
+
+		return reg.registerDescriptors(fds)
 	})
+}
+
+func (reg *Registry) registerDescriptors(fds *descriptorpb.FileDescriptorSet) error {
+	opts := protodesc.FileOptions{
+		AllowUnresolvable: true,
+	}
+	for _, fdProto := range fds.File {
+		if _, err := reg.files.FindFileByPath(fdProto.GetName()); err == nil {
+			continue
+		}
+		fileDesc, err := opts.New(fdProto, reg.files)
+		if err != nil {
+			return fmt.Errorf("build descriptor for %s: %w", fdProto.GetName(), err)
+		}
+
+		if err := reg.files.RegisterFile(fileDesc); err != nil {
+			return fmt.Errorf("register %s: %w", fileDesc.Path(), err)
+		}
+	}
+	return nil
 }
 
 func (reg *Registry) Sweep() {
@@ -102,7 +114,7 @@ func (reg *Registry) Services() []Service {
 	reg.files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
 		for i := 0; i < fd.Services().Len(); i++ {
 			services = append(services, Service{
-				Name: fmt.Sprintf("%s", fd.Services().Get(i).Name()),
+				Name: string(fd.Services().Get(i).Name()),
 				Path: fd.Path(),
 			})
 		}

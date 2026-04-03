@@ -14,13 +14,13 @@ import (
 )
 
 func (app *App) RegisterServices() {
-	{{ range $svc := .ProtoServices }}
+	{{- range $svc := .ProtoServices -}}
 		{{ $baseName := $svc.Name | lowerCamel }}
 		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $svc.Name | camel }}()
 		{{ $baseName }}SvcDesc := {{ $baseName }}SvcImpl.GetDescription()
 		app.grpcSrv.Register({{ $baseName }}SvcDesc)
 		app.gwSrv.RegisterSwagger("{{ $svc.Name | kebab }}", {{ $baseName }}SvcDesc.SwaggerDef())
 		app.gwSrv.RegisterHandler({{ $svc.Name | lowerCamel }}Pb.Register{{ $svc.Name | camel }}HandlerFromEndpoint)
-	{{ end }}
+	{{ end -}}
 }
 `))

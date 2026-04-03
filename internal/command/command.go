@@ -4,7 +4,6 @@ package command
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
@@ -46,7 +45,6 @@ func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
 				return errors.New("service name must be provided")
 			}
 			serviceName := args[0]
-			_ = serviceName
 			if err := vendorer.VendorAll(); err != nil {
 				return err
 			}
@@ -66,7 +64,7 @@ func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
 			}
 			g := genhandler.New(opts...)
 			if err := g.InitializeService(); err != nil {
-				return fmt.Errorf(color.RedString(err.Error()))
+				return errors.New(color.RedString(err.Error()))
 			}
 			return nil
 		},
