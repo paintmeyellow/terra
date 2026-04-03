@@ -1,3 +1,4 @@
+// Package descriptor
 package descriptor
 
 import (
@@ -14,31 +15,32 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
+const (
+	descDir    = "pkg"
+	descSuffix = "_desc"
+)
+
 type Registry struct {
 	protofiles []string
 	files      *protoregistry.Files
-	tmpDir     string
-	descSuffix string
 }
 
 func NewRegistry(protofiles []string) *Registry {
 	return &Registry{
 		protofiles: protofiles,
-		tmpDir:     "pkg",
-		descSuffix: "_desc",
 	}
 }
 
 func (reg *Registry) GenerateDescriptors() error {
 	cmd := "protoc"
-	if err := ensureDir(reg.tmpDir); err != nil {
+	if err := ensureDir(descDir); err != nil {
 		return err
 	}
 	for _, protofile := range reg.protofiles {
 		base := filepath.Base(protofile)
 		ext := filepath.Ext(protofile)
-		filename := fmt.Sprintf("%s%s.pb", strings.TrimSuffix(base, ext), reg.descSuffix)
-		fullpath := filepath.Join(reg.tmpDir, filename)
+		filename := fmt.Sprintf("%s%s.pb", strings.TrimSuffix(base, ext), descSuffix)
+		fullpath := filepath.Join(descDir, filename)
 		args := []string{
 			"-I.:./vendorpb",
 			fmt.Sprintf("--descriptor_set_out=%s", fullpath),
@@ -51,12 +53,12 @@ func (reg *Registry) GenerateDescriptors() error {
 	return nil
 }
 
-func (reg *Registry) Enrich() error {
+func (reg *Registry) Populate() error {
 	if reg.files == nil {
 		reg.files = &protoregistry.Files{}
 	}
-	return filepath.Walk(reg.tmpDir, func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() || !strings.HasSuffix(info.Name(), reg.descSuffix+".pb") {
+	return filepath.Walk(descDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil || !isFileDescriptor(info) {
 			return err
 		}
 
@@ -74,32 +76,12 @@ func (reg *Registry) Enrich() error {
 	})
 }
 
-func (reg *Registry) registerDescriptors(fds *descriptorpb.FileDescriptorSet) error {
-	opts := protodesc.FileOptions{
-		AllowUnresolvable: true,
-	}
-	for _, fdProto := range fds.File {
-		if _, err := reg.files.FindFileByPath(fdProto.GetName()); err == nil {
-			continue
-		}
-		fileDesc, err := opts.New(fdProto, reg.files)
-		if err != nil {
-			return fmt.Errorf("build descriptor for %s: %w", fdProto.GetName(), err)
-		}
-
-		if err := reg.files.RegisterFile(fileDesc); err != nil {
-			return fmt.Errorf("register %s: %w", fileDesc.Path(), err)
-		}
-	}
-	return nil
-}
-
-func (reg *Registry) Sweep() {
+func (reg *Registry) CleanDescriptors() {
 	for _, protofile := range reg.protofiles {
 		base := filepath.Base(protofile)
 		ext := filepath.Ext(protofile)
-		filename := fmt.Sprintf("%s%s.pb", strings.TrimSuffix(base, ext), reg.descSuffix)
-		fullpath := filepath.Join(reg.tmpDir, filename)
+		filename := fmt.Sprintf("%s%s.pb", strings.TrimSuffix(base, ext), descSuffix)
+		fullpath := filepath.Join(descDir, filename)
 		_ = os.Remove(fullpath)
 	}
 }
@@ -121,6 +103,30 @@ func (reg *Registry) Services() []Service {
 		return true
 	})
 	return services
+}
+
+func isFileDescriptor(info os.FileInfo) bool {
+	return !info.IsDir() && strings.HasSuffix(info.Name(), descSuffix+".pb")
+}
+
+func (reg *Registry) registerDescriptors(fds *descriptorpb.FileDescriptorSet) error {
+	opts := protodesc.FileOptions{
+		AllowUnresolvable: true,
+	}
+	for _, fdProto := range fds.File {
+		if _, err := reg.files.FindFileByPath(fdProto.GetName()); err == nil {
+			continue
+		}
+		fileDesc, err := opts.New(fdProto, reg.files)
+		if err != nil {
+			return fmt.Errorf("build descriptor for %s: %w", fdProto.GetName(), err)
+		}
+
+		if err := reg.files.RegisterFile(fileDesc); err != nil {
+			return fmt.Errorf("register %s: %w", fileDesc.Path(), err)
+		}
+	}
+	return nil
 }
 
 func execCommand(command string, args ...string) error {

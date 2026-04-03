@@ -52,8 +52,8 @@ func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
 			if err := reg.GenerateDescriptors(); err != nil {
 				return err
 			}
-			defer reg.Sweep()
-			if err := reg.Enrich(); err != nil {
+			defer reg.CleanDescriptors()
+			if err := reg.Populate(); err != nil {
 				return err
 			}
 			opts := []genhandler.Option{
