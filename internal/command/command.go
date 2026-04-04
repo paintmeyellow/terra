@@ -4,12 +4,15 @@ package command
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"os/exec"
 
 	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 
 	"github.com/paintmeyellow/terra/internal/descriptor"
-	"github.com/paintmeyellow/terra/internal/genhandler"
+	"github.com/paintmeyellow/terra/internal/generator"
 	"github.com/paintmeyellow/terra/internal/vendorer"
 )
 
@@ -56,16 +59,23 @@ func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
 			if err := reg.Populate(); err != nil {
 				return err
 			}
-			opts := []genhandler.Option{
-				genhandler.ServiceName(serviceName),
-				genhandler.ProtoFiles(protoFiles),
-				genhandler.ProtoServices(reg.Services()),
-				genhandler.Namespace(namespace),
+			opts := []generator.Option{
+				generator.ServiceName(serviceName),
+				generator.ProtoFiles(protoFiles),
+				generator.ProtoServices(reg.Services()),
+				generator.Namespace(namespace),
 			}
-			g := genhandler.New(opts...)
-			if err := g.InitializeService(); err != nil {
+			g := generator.New(opts...)
+			if err := g.Generate(); err != nil {
 				return errors.New(color.RedString(err.Error()))
 			}
+			bootstrap := exec.Command("sh", "scripts/init.sh")
+			bootstrap.Stdout = os.Stdout
+			bootstrap.Stderr = os.Stderr
+			if err := bootstrap.Run(); err != nil {
+				return fmt.Errorf("run bootstrap script: %w", err)
+			}
+
 			return nil
 		},
 	}

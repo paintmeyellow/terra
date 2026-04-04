@@ -1,4 +1,4 @@
-package genhandler
+package generator
 
 import (
 	"path/filepath"
@@ -7,39 +7,39 @@ import (
 	"github.com/paintmeyellow/terra/internal/descriptor"
 )
 
-type options struct {
+type Options struct {
 	ServiceName   string
 	Namespace     string
 	ProtoFiles    []string
 	ProtoServices []descriptor.Service
 }
 
-func (o *options) Repo() string {
+func (o Options) Repo() string {
 	return filepath.Join(o.Namespace, strcase.ToDelimited(o.ServiceName, '_'))
 }
 
-type Option func(*options)
+type Option func(*Options)
 
 func ServiceName(name string) Option {
-	return func(o *options) {
+	return func(o *Options) {
 		o.ServiceName = name
 	}
 }
 
 func ProtoFiles(pf []string) Option {
-	return func(o *options) {
+	return func(o *Options) {
 		o.ProtoFiles = pf
 	}
 }
 
 func Namespace(ns string) Option {
-	return func(o *options) {
+	return func(o *Options) {
 		o.Namespace = ns
 	}
 }
 
 func ProtoServices(ps []descriptor.Service) Option {
-	return func(o *options) {
+	return func(o *Options) {
 		o.ProtoServices = ps
 	}
 }

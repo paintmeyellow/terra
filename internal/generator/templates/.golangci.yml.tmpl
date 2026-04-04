@@ -1,8 +1,3 @@
-package genhandler
-
-import "text/template"
-
-var golangCITemplate = template.Must(template.New(".golangci.yml").Funcs(funcMap).Option().Parse(`
 version: "2"
 run:
   issues-exit-code: 0
@@ -195,4 +190,3 @@ formatters:
       - third_party$
       - builtin$
       - examples$
-`))
