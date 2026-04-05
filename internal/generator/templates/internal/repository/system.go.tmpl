@@ -8,11 +8,16 @@ import (
 	"github.com/paintmeyellow/terra/pkg/db"
 )
 
-type SystemRepository struct {
-	db db.Connection
+//mockery:generate: true
+type Connection interface {
+	db.Connection
 }
 
-func NewSystemRepository(conn db.Connection) *SystemRepository {
+type SystemRepository struct {
+	db Connection
+}
+
+func NewSystemRepository(conn Connection) *SystemRepository {
 	return &SystemRepository{db: conn}
 }
 

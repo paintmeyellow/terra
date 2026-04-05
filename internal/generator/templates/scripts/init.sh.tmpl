@@ -19,7 +19,10 @@ make gen
 echo "Setting up Go module..."
 go mod tidy
 
-echo "Running go generate..."
-go generate ./...
+echo "Generating mocks..."
+mockery
+
+echo "Finalizing go.mod..."
+go mod tidy
 
 echo "Done."
