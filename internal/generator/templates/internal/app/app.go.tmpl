@@ -12,6 +12,9 @@ import (
 	"syscall"
 	"time"
 
+	{{- if .WithDB }}
+	"github.com/paintmeyellow/terra/pkg/db"
+	{{- end }}
 	"github.com/paintmeyellow/terra/pkg/server"
 	"golang.org/x/sync/errgroup"
 )
@@ -20,13 +23,26 @@ type App struct {
 	grpcSrv  *server.GRPCServer
 	gwSrv    *server.GatewayServer
 	debugSrv *server.DebugServer
+	{{- if .WithPostgres }}
+	pg *db.Postgres
+	{{- end }}
 }
 
-func New(grpcSrv *server.GRPCServer, gwSrv *server.GatewayServer, debugSrv *server.DebugServer) *App {
+func New(
+	grpcSrv *server.GRPCServer,
+	gwSrv *server.GatewayServer,
+	debugSrv *server.DebugServer,
+	{{- if .WithPostgres }}
+	pg *db.Postgres,
+	{{- end }}
+) *App {
 	return &App{
 		grpcSrv:  grpcSrv,
 		gwSrv:    gwSrv,
 		debugSrv: debugSrv,
+		{{- if .WithPostgres }}
+		pg:       pg,
+		{{- end }}
 	}
 }
 

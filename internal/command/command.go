@@ -38,7 +38,10 @@ func (cmds *Commands) Run(ctx context.Context) error {
 }
 
 func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
-	var protoFiles []string
+	var (
+		protoFiles   []string
+		withPostgres bool
+	)
 	cmd := cobra.Command{
 		Use:     "init",
 		Short:   "Initialize service",
@@ -64,6 +67,7 @@ func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
 				generator.ProtoFiles(protoFiles),
 				generator.ProtoServices(reg.Services()),
 				generator.Namespace(namespace),
+				generator.WithPostgres(withPostgres),
 			}
 			g := generator.New(opts...)
 			if err := g.Generate(); err != nil {
@@ -80,6 +84,8 @@ func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
 		},
 	}
 	cmd.Flags().StringArrayVar(&protoFiles, "proto", []string{}, "Path to .proto scheme")
+	cmd.Flags().BoolVar(&withPostgres, "with-postgres", false, "Generate database infrastructure (pgxpool + repository)")
+
 	if err := cmd.MarkFlagRequired("proto"); err != nil {
 		return nil, err
 	}

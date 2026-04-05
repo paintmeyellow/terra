@@ -10,6 +10,9 @@ import (
 	{{ $repo := .Repo -}}
 	"{{ $repo }}/internal/config"
 	"{{ $repo }}/internal/app"
+	{{- if .WithDB }}
+	"github.com/paintmeyellow/terra/pkg/db"
+	{{- end }}
 	"github.com/paintmeyellow/terra/pkg/server"
 )
 
@@ -21,10 +24,22 @@ func main() {
 
 	ctx := context.Background()
 
+	{{- if .WithPostgres }}
+	connString := "postgres://..."
+	pg := db.NewPostgres()
+	if err := pg.Open(ctx, db.DefaultConnector(connString)); err != nil {
+		log.Fatal(err)
+	}
+	defer pg.Close()
+	{{- end }}
+
 	application := app.New(
 		server.NewGRPCServer(conf.GRPCServer.Port),
 		server.NewGatewayServer(conf.GatewayServer.Port, conf.GRPCServer.Port),
 		server.NewDebugServer(conf.DebugServer.Port),
+		{{- if .WithPostgres }}
+		pg,
+		{{- end }}
 	)
 
 	application.RegisterServices()

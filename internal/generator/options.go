@@ -12,10 +12,15 @@ type Options struct {
 	Namespace     string
 	ProtoFiles    []string
 	ProtoServices []descriptor.Service
+	WithPostgres  bool
 }
 
 func (o Options) Repo() string {
 	return filepath.Join(o.Namespace, strcase.ToDelimited(o.ServiceName, '_'))
+}
+
+func (o Options) WithDB() bool {
+	return o.WithPostgres
 }
 
 type Option func(*Options)
@@ -35,6 +40,12 @@ func ProtoFiles(pf []string) Option {
 func Namespace(ns string) Option {
 	return func(o *Options) {
 		o.Namespace = ns
+	}
+}
+
+func WithPostgres(v bool) Option {
+	return func(o *Options) {
+		o.WithPostgres = v
 	}
 }
 

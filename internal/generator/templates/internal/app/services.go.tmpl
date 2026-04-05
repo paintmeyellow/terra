@@ -1,14 +1,20 @@
 package app
 
 import (
-	{{ $repo := $.Repo }}
+	{{ $repo := .Repo }}
 	{{- range $svc := .ProtoServices }}
 		{{ $svc.Name | lowerCamel }}Pb "{{ $repo }}/pkg/{{ $svc.Name | kebab }}"
 		{{ $svc.Name | lowerCamel }}Impl "{{ $repo }}/internal/app/{{ $svc.Name | kebab }}"
 	{{- end }}
+	{{- if .WithDB }}
+		"{{ $repo }}/internal/repository"
+	{{- end}}
 )
 
 func (app *App) RegisterServices() {
+	{{- if .WithPostgres }}
+		_ = repository.NewSystemRepository(app.pg.Connection())
+	{{- end}}
 	{{- range $svc := .ProtoServices -}}
 		{{ $baseName := $svc.Name | lowerCamel }}
 		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $svc.Name | camel }}()

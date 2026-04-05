@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-for cmd in git go make; do
+for cmd in git go make mockery; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
         echo "Error: $cmd is not installed."
         exit 1
@@ -18,5 +18,8 @@ make gen
 
 echo "Setting up Go module..."
 go mod tidy
+
+echo "Running go generate..."
+go generate ./...
 
 echo "Done."
