@@ -25,9 +25,8 @@ func main() {
 	ctx := context.Background()
 
 	{{- if .WithPostgres }}
-	connString := "postgres://..."
 	pg := db.NewPostgres()
-	if err := pg.Open(ctx, db.DefaultConnector(connString)); err != nil {
+	if err := pg.Open(ctx, db.DefaultConnector(conf.Postgres.DSN())); err != nil {
 		log.Fatal(err)
 	}
 	defer pg.Close()

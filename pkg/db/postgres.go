@@ -11,12 +11,20 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+type Row interface {
+	pgx.Row
+}
+
+type Rows interface {
+	pgx.Rows
+}
+
 type Connection interface {
 	Ping(ctx context.Context) error
 	Close()
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) Row
 }
 
 type Connector func(ctx context.Context) (Connection, error)
@@ -30,7 +38,11 @@ func DefaultConnector(connString string) Connector {
 		config.MaxConns = 10
 		config.MaxConnLifetime = time.Hour
 
-		return pgxpool.NewWithConfig(ctx, config)
+		pool, err := pgxpool.NewWithConfig(ctx, config)
+		if err != nil {
+			return nil, fmt.Errorf("create pool: %w", err)
+		}
+		return &pgxConn{pool: pool}, nil
 	}
 }
 
@@ -65,4 +77,28 @@ func (p *Postgres) Close() {
 	if p.pool != nil {
 		p.pool.Close()
 	}
+}
+
+type pgxConn struct {
+	pool *pgxpool.Pool
+}
+
+func (c *pgxConn) QueryRow(ctx context.Context, sql string, args ...any) Row {
+	return c.pool.QueryRow(ctx, sql, args...)
+}
+
+func (c *pgxConn) Query(ctx context.Context, sql string, args ...any) (Rows, error) {
+	return c.pool.Query(ctx, sql, args...)
+}
+
+func (c *pgxConn) Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error) {
+	return c.pool.Exec(ctx, sql, arguments...)
+}
+
+func (c *pgxConn) Ping(ctx context.Context) error {
+	return c.pool.Ping(ctx)
+}
+
+func (c *pgxConn) Close() {
+	c.pool.Close()
 }

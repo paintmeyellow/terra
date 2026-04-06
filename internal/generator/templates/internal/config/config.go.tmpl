@@ -15,6 +15,9 @@ type Config struct {
 	GRPCServer GRPCServer `mapstructure:"grpc_server" validate:"required"`
 	GatewayServer GatewayServer `mapstructure:"gateway_server" validate:"required"`
 	DebugServer DebugServer `mapstructure:"debug_server" validate:"required"`
+	{{- if .WithPostgres }}
+	Postgres Postgres `mapstructure:"postgres" validate:"required"`
+	{{- end }}
 }
 
 // DebugServer holds the configuration for the debug server.
@@ -34,6 +37,30 @@ type GatewayServer struct {
 	// Port specifies the port on which the server should listen.
 	Port string `mapstructure:"port" validate:"required"`
 }
+
+{{- if .WithPostgres }}
+// Postgres holds the configuration for postgres database.
+type Postgres struct {
+	Host     string `mapstructure:"host" validate:"required"`
+	Port     int    `mapstructure:"port" validate:"required"`
+	User     string `mapstructure:"user" validate:"required"`
+	Password string `mapstructure:"pass" validate:"required"`
+	DBName   string `mapstructure:"dbname" validate:"required"`
+	SSLMode  string `mapstructure:"ssl_mode" validate:"required"`
+}
+
+func (pg *Postgres) DSN() string {
+	return fmt.Sprintf(
+		"postgres://%s:%s@%s:%d/%s?sslmode=%s",
+		pg.User,
+		pg.Password,
+		pg.Host,
+		pg.Port,
+		pg.DBName,
+		pg.SSLMode,
+	)
+}
+{{- end }}
 
 // Load loads the configuration from the specified file path, name, and type.
 func Load(configPath, configName, configType string) (*Config, error) {

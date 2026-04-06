@@ -13,8 +13,8 @@ import (
 
 func (app *App) RegisterServices() {
 	{{- if .WithPostgres }}
-		_ = repository.NewSystemRepository(app.pg.Connection())
-	{{- end}}
+		_ = repository.NewHealthRepository(app.pg.Connection())
+	{{- end }}
 	{{- range $svc := .ProtoServices -}}
 		{{ $baseName := $svc.Name | lowerCamel }}
 		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $svc.Name | camel }}()
