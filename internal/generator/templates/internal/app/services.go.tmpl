@@ -14,7 +14,7 @@ import (
 func (app *App) RegisterServices() {
 	{{- if .WithPostgres }}
 		_ = repository.NewHealthRepository(app.pg.Connection())
-	{{- end }}
+	{{ end }}
 	{{- range $svc := .ProtoServices -}}
 		{{ $baseName := $svc.Name | lowerCamel }}
 		{{ $baseName }}SvcImpl := {{ $baseName }}Impl.New{{ $svc.Name | camel }}()
