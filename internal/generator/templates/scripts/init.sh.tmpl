@@ -22,7 +22,8 @@ go mod tidy
 echo "Generating mocks..."
 mockery
 
-echo "Finalizing go.mod..."
+echo "Finalizing dependencies..."
 go mod tidy
+go mod vendor
 
 echo "Done."
