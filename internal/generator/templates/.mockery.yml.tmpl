@@ -1,5 +1,8 @@
+---
+go_delims: ["[[", "]]"]
+---
 all: false
-dir: '{{`{{`}}.InterfaceDir{{`}}`}}'
+dir: '{{ .InterfaceDir }}'
 filename: mocks_test.go
 force-file-write: true
 formatter: goimports
@@ -15,11 +18,11 @@ formatter-options:
 generate: true
 include-auto-generated: false
 log-level: info
-structname: '{{`{{`}}.Mock{{`}}`}}{{`{{`}}.InterfaceName{{`}}`}}'
-pkgname: '{{`{{`}}.SrcPackageName{{`}}`}}'
+structname: '{{ .Mock }}{{ .InterfaceName }}'
+pkgname: '{{ .SrcPackageName }}'
 recursive: true
 require-template-schema-exists: true
 template: testify
-template-schema: '{{`{{`}}.Template{{`}}`}}.schema.json'
+template-schema: '{{ .Template }}.schema.json'
 packages:
-  {{.Repo}}:
+  [[ .Repo ]]:
