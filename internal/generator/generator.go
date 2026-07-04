@@ -2,6 +2,7 @@
 package generator
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -17,21 +18,29 @@ import (
 var templatesFS embed.FS
 
 var funcMap = template.FuncMap{
-	"fileName":   fileName,
 	"kebab":      strcase.ToKebab,
 	"lowerCamel": strcase.ToLowerCamel,
 	"camel":      strcase.ToCamel,
 	"upper":      strings.ToUpper,
 }
 
-func fileName(fullPath string) string {
-	base := filepath.Base(fullPath)
-	ext := filepath.Ext(fullPath)
-	return strings.TrimSuffix(base, ext)
+type FileWriter interface {
+	WriteFile(path string, data []byte) error
+}
+
+type realFileWriter struct{}
+
+func (w *realFileWriter) WriteFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
 }
 
 type Generator struct {
 	opts Options
+	src  fs.FS
+	dest FileWriter
 }
 
 func New(opts ...Option) *Generator {
@@ -39,15 +48,19 @@ func New(opts ...Option) *Generator {
 	for _, opt := range opts {
 		opt(&o)
 	}
-	return &Generator{o}
+	return &Generator{
+		opts: o,
+		src:  templatesFS,
+		dest: &realFileWriter{},
+	}
 }
 
 func (g *Generator) Generate() error {
-	return fs.WalkDir(templatesFS, "templates", func(path string, d fs.DirEntry, err error) error {
+	return fs.WalkDir(g.src, "templates", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if path == "templates" {
+		if d.IsDir() {
 			return nil
 		}
 		if strings.Contains(path, "repository") && !g.opts.WithDB() {
@@ -60,15 +73,12 @@ func (g *Generator) Generate() error {
 		destPath := strings.Replace(relPath, "__SERVICE_NAME__", g.opts.ServiceName, 1)
 		destPath = strings.TrimSuffix(destPath, ".tmpl")
 
-		if d.IsDir() {
-			return os.MkdirAll(destPath, 0o755)
-		}
 		return g.renderFile(path, destPath)
 	})
 }
 
 func (g *Generator) renderFile(srcPath, destPath string) error {
-	data, err := fs.ReadFile(templatesFS, srcPath)
+	data, err := fs.ReadFile(g.src, srcPath)
 	if err != nil {
 		return err
 	}
@@ -76,14 +86,9 @@ func (g *Generator) renderFile(srcPath, destPath string) error {
 	if err != nil {
 		return fmt.Errorf("parse template %s: %w", srcPath, err)
 	}
-	if err := os.MkdirAll(filepath.Dir(destPath), 0o755); err != nil {
+	var buf bytes.Buffer
+	if err = tmpl.Execute(&buf, g.opts); err != nil {
 		return err
 	}
-	f, err := os.Create(destPath)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-
-	return tmpl.Execute(f, g.opts)
+	return g.dest.WriteFile(destPath, buf.Bytes())
 }
