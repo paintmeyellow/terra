@@ -82,7 +82,9 @@ func (g *Generator) renderFile(srcPath, destPath string) error {
 	if err != nil {
 		return err
 	}
-	tmpl, err := template.New(srcPath).Funcs(funcMap).Parse(string(data))
+	m, content := parseMeta(string(data))
+
+	tmpl, err := template.New(srcPath).Funcs(funcMap).Delims(m.delims()).Parse(content)
 	if err != nil {
 		return fmt.Errorf("parse template %s: %w", srcPath, err)
 	}

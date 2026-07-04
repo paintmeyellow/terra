@@ -107,6 +107,23 @@ func TestGenerator_Generate(t *testing.T) {
 			},
 			wantErr: nil,
 		},
+		{
+			name: "with-custom-go-delims",
+			fields: fields{
+				opts: Options{ServiceName: "demo"},
+				src: fstest.MapFS{
+					"templates/ops/deployment.yaml.tmpl": &fstest.MapFile{
+						Data: []byte("---\ngo_delims: [\"[[\", \"]]\"]\n---\nname: [[ .ServiceName ]]\nreplicas: {{ .Values.replicas }}\n"),
+					},
+				},
+			},
+			res: result{
+				destPath:    "ops/deployment.yaml",
+				fileExists:  true,
+				fileContent: "name: demo\nreplicas: {{ .Values.replicas }}\n",
+			},
+			wantErr: nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
