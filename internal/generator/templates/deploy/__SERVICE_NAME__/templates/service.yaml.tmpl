@@ -10,9 +10,19 @@ metadata:
 spec:
   type: {{ .Values.service.type }}
   ports:
-    - port: {{ .Values.service.port }}
-      targetPort: http
+    - name: grpc
       protocol: TCP
-      name: http
+      port: {{ .Values.grpcServer.port }}
+      targetPort: grpc
+
+    - name: gateway
+      protocol: TCP
+      port: {{ .Values.gatewayServer.port }}
+      targetPort: gateway
+
+    - name: debug
+      protocol: TCP
+      port: {{ .Values.debugServer.port }}
+      targetPort: debug
   selector:
     {{- include "service.selectorLabels" . | nindent 4 }}

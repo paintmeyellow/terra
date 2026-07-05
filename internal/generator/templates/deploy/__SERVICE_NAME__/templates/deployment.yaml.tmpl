@@ -32,9 +32,18 @@ spec:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "service.fullname" . }}-config
           ports:
-            - name: http
-              containerPort: {{ .Values.service.port }}
+            - name: grpc
+              containerPort: {{ .Values.grpcServer.port }}
+              protocol: TCP
+            - name: gateway
+              containerPort: {{ .Values.gatewayServer.port }}
+              protocol: TCP
+            - name: debug
+              containerPort: {{ .Values.debugServer.port }}
               protocol: TCP
           {{- with .Values.livenessProbe }}
           livenessProbe:
