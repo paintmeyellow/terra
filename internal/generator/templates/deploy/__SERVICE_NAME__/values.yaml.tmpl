@@ -1,6 +1,27 @@
+---
+go_delims: ["[[", "]]"]
+---
 # Default values for demoservice.
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
+
+[[- if .WithPostgres ]]
+postgres:
+  host: "localhost"
+  port: "5432"
+  user: "postgres"
+  dbname: "postgres"
+  sslMode: "disable"
+[[- end ]]
+
+grpcServer:
+  port: "8002"
+
+gatewayServer:
+  port: "8003"
+
+debugServer:
+  port: "8001"
 
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1

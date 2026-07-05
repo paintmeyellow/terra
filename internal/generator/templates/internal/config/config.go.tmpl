@@ -6,47 +6,43 @@ package config
 import (
 	"fmt"
 
-	"github.com/go-playground/validator/v10"
-	"github.com/spf13/viper"
+	"github.com/caarlos0/env/v11"
 )
 
 // Config represents the configuration settings for the program.
 type Config struct {
-	GRPCServer GRPCServer `mapstructure:"grpc_server" validate:"required"`
-	GatewayServer GatewayServer `mapstructure:"gateway_server" validate:"required"`
-	DebugServer DebugServer `mapstructure:"debug_server" validate:"required"`
-	{{- if .WithPostgres }}
-	Postgres Postgres `mapstructure:"postgres" validate:"required"`
-	{{- end }}
+	GRPCServer    GRPCServer    `envPrefix:"GRPC_SERVER_"`
+	GatewayServer GatewayServer `envPrefix:"GATEWAY_SERVER_"`
+	DebugServer   DebugServer   `envPrefix:"DEBUG_SERVER_"`
+	Postgres      Postgres      `envPrefix:"POSTGRES_"`
 }
 
 // DebugServer holds the configuration for the debug server.
 type DebugServer struct {
 	// Port specifies the port on which the server should listen.
-	Port string `mapstructure:"port" validate:"required"`
+	Port string `env:"PORT,notEmpty"`
 }
 
 // GRPCServer holds the configuration for the GRPC server.
 type GRPCServer struct {
 	// Port specifies the port on which the server should listen.
-	Port string `mapstructure:"port" validate:"required"`
+	Port string `env:"PORT,notEmpty"`
 }
 
 // GatewayServer holds the configuration for the gateway server.
 type GatewayServer struct {
 	// Port specifies the port on which the server should listen.
-	Port string `mapstructure:"port" validate:"required"`
+	Port string `env:"PORT,notEmpty"`
 }
 
-{{- if .WithPostgres }}
 // Postgres holds the configuration for postgres database.
 type Postgres struct {
-	Host     string `mapstructure:"host" validate:"required"`
-	Port     int    `mapstructure:"port" validate:"required"`
-	User     string `mapstructure:"user" validate:"required"`
-	Password string `mapstructure:"pass" validate:"required"`
-	DBName   string `mapstructure:"dbname" validate:"required"`
-	SSLMode  string `mapstructure:"ssl_mode" validate:"required"`
+	Host     string `env:"HOST,notEmpty"`
+	Port     int    `env:"PORT,required"`
+	User     string `env:"USER,notEmpty"`
+	Password string `env:"PASS,notEmpty,unset"`
+	DBName   string `env:"DBNAME,notEmpty"`
+	SSLMode  string `env:"SSL_MODE,notEmpty"`
 }
 
 func (pg *Postgres) DSN() string {
@@ -60,27 +56,12 @@ func (pg *Postgres) DSN() string {
 		pg.SSLMode,
 	)
 }
-{{- end }}
 
 // Load loads the configuration from the specified file path, name, and type.
-func Load(configPath, configName, configType string) (*Config, error) {
-	v := viper.New()
-	v.AddConfigPath(configPath)
-	v.SetConfigName(configName)
-	v.SetConfigType(configType)
-
-	if err := v.ReadInConfig(); err != nil {
-		return nil, fmt.Errorf("read in config failed: %w", err)
-	}
-
+func Load() (*Config, error) {
 	var conf Config
-	if err := v.Unmarshal(&conf); err != nil {
-		return nil, fmt.Errorf("unmarshal config failed: %w", err)
-	}
-
-	validate := validator.New()
-	if err := validate.Struct(&conf); err != nil {
-		return nil, fmt.Errorf("config validation failed: %w", err)
+	if err := env.Parse(&conf); err != nil {
+		return nil, fmt.Errorf("parse config: %w", err)
 	}
 
 	return &conf, nil
