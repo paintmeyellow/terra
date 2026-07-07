@@ -1,0 +1,14 @@
+---
+go_delims: ["[[", "]]"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "postgres.headless" . }}
+  labels:
+    {{- include "svc.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    {{- include "svc.selectorLabels" (dict "context" . "component" "postgres") | nindent 6 }}

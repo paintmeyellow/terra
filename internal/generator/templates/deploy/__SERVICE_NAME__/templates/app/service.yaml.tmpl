@@ -1,0 +1,28 @@
+---
+go_delims: ["[[", "]]"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "svc.fullname" . }}
+  labels:
+    {{- include "svc.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: tcp-grpc
+      protocol: TCP
+      port: {{ .Values.grpcServer.port }}
+      targetPort: "tcp-grpc"
+
+    - name: tcp-gateway
+      protocol: TCP
+      port: {{ .Values.gatewayServer.port }}
+      targetPort: "tcp-gateway"
+
+    - name: tcp-debug
+      protocol: TCP
+      port: {{ .Values.debugServer.port }}
+      targetPort: "tcp-debug"
+  selector:
+    {{- include "svc.selectorLabels" . | nindent 4 }}

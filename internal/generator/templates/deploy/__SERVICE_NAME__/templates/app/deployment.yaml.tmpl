@@ -1,0 +1,38 @@
+---
+go_delims: ["[[", "]]"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "svc.fullname" . }}
+  labels:
+    {{- include "svc.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "svc.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "svc.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "svc.config" . }}
+            - secretRef:
+                name: {{ include "svc.secret" . }}
+          ports:
+            - name: tcp-grpc
+              containerPort: {{ .Values.grpcServer.port }}
+              protocol: TCP
+            - name: tcp-gateway
+              containerPort: {{ .Values.gatewayServer.port }}
+              protocol: TCP
+            - name: tcp-debug
+              containerPort: {{ .Values.debugServer.port }}
+              protocol: TCP

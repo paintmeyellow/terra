@@ -1,0 +1,18 @@
+---
+go_delims: ["[[", "]]"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "postgres.fullname" . }}
+  labels:
+    {{- include "svc.labels" (dict "context" . "component" "postgres") | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: tcp-postgresql
+      protocol: TCP
+      port: {{ .Values.postgres.port }}
+      targetPort: "tcp-postgresql"
+  selector:
+    {{- include "svc.selectorLabels" (dict "context" . "component" "postgres") | nindent 4 }}

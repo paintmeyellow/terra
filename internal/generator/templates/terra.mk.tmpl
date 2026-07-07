@@ -43,4 +43,4 @@ build:
 .PHONY: deploy
 deploy:
 	$(info #Deploying with Helm...)
-	helm upgrade --install {{ .ServiceName }}-dev ./deploy/{{ .ServiceName }}/
+	helm upgrade --install {{ .ServiceName }} ./deploy/{{ .ServiceName }}/

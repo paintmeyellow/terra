@@ -1,64 +1,57 @@
 ---
 go_delims: ["[[", "]]"]
 ---
-# Default values for demoservice.
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
-
-[[- if .WithPostgres ]]
-postgres:
-  host: "localhost"
-  port: "5432"
-  user: "postgres"
-  pass: "secret"
-  dbname: "postgres"
-  sslMode: "disable"
-[[- end ]]
-
-grpcServer:
-  port: "8002"
-
-gatewayServer:
-  port: "8003"
-
-debugServer:
-  port: "8001"
 
 # This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
 replicaCount: 1
 
 # This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
 image:
+  # Microservice image repository (templated from service name).
   repository: [[ .ServiceName ]]
-  # This sets the pull policy for images.
+  # Image pull policy. IfNotPresent avoids re-downloading if image exists on node.
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
   tag: "latest"
 
-# This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
-imagePullSecrets: []
-# This is to override the chart name.
-nameOverride: ""
-fullnameOverride: ""
+# ==============================================================================
+# App Configuration
+# ==============================================================================
+grpcServer:
+  # Port for internal gRPC communication between microservices.
+  port: "8002"
 
-# This is for setting Kubernetes Annotations to a Pod.
-# For more information checkout: https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/
-podAnnotations: {}
-# This is for setting Kubernetes Labels to a Pod.
-# For more information checkout: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
-podLabels: {}
+gatewayServer:
+  # Port for API Gateway (external HTTP/REST interface for clients).
+  port: "8003"
 
-# This is for setting up a service more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/
-service:
-  # This sets the service type more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types
-  type: ClusterIP
+debugServer:
+  # Port for profiling (pprof), Prometheus metrics, and health checks.
+  port: "8001"
 
-# This is to setup the liveness and readiness probes more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
-livenessProbe:
-  httpGet:
-    path: /
-    port: http
-readinessProbe:
-  httpGet:
-    path: /
-    port: http
+[[- if .WithPostgres ]]
+# ==============================================================================
+# PostgreSQL Connection Configuration
+# ==============================================================================
+postgres:
+  image:
+    # Docker repository for the database image.
+    repository: postgres
+    # Image tag (using lightweight, production-ready alpine build).
+    tag: "18.4-alpine"
+  
+  # Database host. If empty, typically defaults to the local K8s service name.
+  host: ""
+  # Standard PostgreSQL network port.
+  port: "5432"
+  
+  # Authentication credentials (recommended to inject via Secrets in production).
+  user: "postgres"
+  pass: "secret"
+  dbname: "postgres"
+  
+  # SSL encryption mode for connection (disable | require | verify-ca | verify-full).
+  sslMode: "disable"
+[[- end ]]

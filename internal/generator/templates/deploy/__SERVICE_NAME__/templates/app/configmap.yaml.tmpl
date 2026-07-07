@@ -4,18 +4,15 @@ go_delims: ["[[", "]]"]
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "service.fullname" . }}-config
+  name: {{ include "svc.config" . }}
   labels:
-    {{- include "service.labels" . | nindent 4 }}
+    {{- include "svc.labels" . | nindent 4 }}
 data:
   DEBUG_SERVER_PORT: {{ .Values.debugServer.port | quote }}
   GRPC_SERVER_PORT: {{ .Values.grpcServer.port | quote }}
   GATEWAY_SERVER_PORT: {{ .Values.gatewayServer.port | quote }}
-
-  [[- if .WithPostgres ]]
-  POSTGRES_HOST: {{ .Values.postgres.host | quote }}
+  POSTGRES_HOST: {{ .Values.postgres.host | default (include "postgres.fullname" .) | quote }}
   POSTGRES_PORT: {{ .Values.postgres.port | quote }}
   POSTGRES_USER: {{ .Values.postgres.user | quote }}
   POSTGRES_DBNAME: {{ .Values.postgres.dbname | quote }}
   POSTGRES_SSL_MODE: {{ .Values.postgres.sslMode | quote }}
-  [[- end ]]
