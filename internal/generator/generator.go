@@ -66,6 +66,9 @@ func (g *Generator) Generate() error {
 		if strings.Contains(path, "repository") && !g.opts.WithDB() {
 			return nil
 		}
+		if strings.Contains(path, "postgres") && !g.opts.WithDB() {
+			return nil
+		}
 		relPath, err := filepath.Rel("templates", path)
 		if err != nil {
 			return err

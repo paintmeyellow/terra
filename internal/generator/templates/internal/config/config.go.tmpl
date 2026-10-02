@@ -14,7 +14,9 @@ type Config struct {
 	GRPCServer    GRPCServer    `envPrefix:"GRPC_SERVER_"`
 	GatewayServer GatewayServer `envPrefix:"GATEWAY_SERVER_"`
 	DebugServer   DebugServer   `envPrefix:"DEBUG_SERVER_"`
+	{{- if .WithPostgres }}
 	Postgres      Postgres      `envPrefix:"POSTGRES_"`
+	{{- end }}
 }
 
 // DebugServer holds the configuration for the debug server.
@@ -35,6 +37,7 @@ type GatewayServer struct {
 	Port string `env:"PORT,notEmpty"`
 }
 
+{{- if .WithPostgres }}
 // Postgres holds the configuration for postgres database.
 type Postgres struct {
 	Host     string `env:"HOST,notEmpty"`
@@ -56,6 +59,7 @@ func (pg *Postgres) DSN() string {
 		pg.SSLMode,
 	)
 }
+{{- end }}
 
 // Load loads the configuration from the specified file path, name, and type.
 func Load() (*Config, error) {

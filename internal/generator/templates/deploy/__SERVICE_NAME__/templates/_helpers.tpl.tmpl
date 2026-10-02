@@ -68,6 +68,7 @@ app.kubernetes.io/version: {{ $context.Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ $context.Release.Service }}
 {{- end }}
 
+[[- if .WithPostgres ]]
 {{/*
 postgres.fullname defines the fully qualified name for the Postgres primary resources.
 It appends a "-postgres" suffix to the base release fullname.
@@ -83,3 +84,4 @@ This is used specifically for StatefulSet pod discovery and stable network ident
 {{- define "postgres.headless" -}}
 {{ printf "%s-postgres-headless" (include "svc.fullname" .) }}
 {{- end }}
+[[- end ]]
