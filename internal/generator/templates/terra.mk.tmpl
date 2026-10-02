@@ -45,6 +45,11 @@ deploy:
 	$(info #Deploying with Helm...)
 	helm upgrade --install {{ .ServiceName }} ./deploy/{{ .ServiceName }}/
 
+.PHONY: restart
+restart:
+	$(info #Restarting deployment...)
+	kubectl rollout restart deployment {{ .ServiceName }}
+
 .PHONY: uninstall
 uninstall:
 	$(info #Uninstalling deploy with Helm...)
