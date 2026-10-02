@@ -8,11 +8,12 @@ import (
 )
 
 type Options struct {
-	ServiceName   string
-	Namespace     string
-	ProtoFiles    []string
-	ProtoServices []descriptor.Service
-	WithPostgres  bool
+	ServiceName      string
+	Namespace        string
+	ProtoFiles       []string
+	ProtoServices    []descriptor.Service
+	WithPostgres     bool
+	WithProtoExample bool
 }
 
 func (o Options) Repo() string {
@@ -52,5 +53,11 @@ func WithPostgres(v bool) Option {
 func ProtoServices(ps []descriptor.Service) Option {
 	return func(o *Options) {
 		o.ProtoServices = ps
+	}
+}
+
+func WithProtoExample(v bool) Option {
+	return func(o *Options) {
+		o.WithProtoExample = v
 	}
 }

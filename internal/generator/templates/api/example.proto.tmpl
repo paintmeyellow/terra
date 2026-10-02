@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package example;
+
+option go_package = "./;example";
+
+import "google/api/annotations.proto";
+
+// ExampleService provides a template API demonstrating gRPC and gRPC-Gateway setup.
+service ExampleService {
+  // GetItem retrieves an item by its identifier (GET example with path parameter).
+  rpc GetItem (GetItemRequest) returns (GetItemResponse) {
+    option (google.api.http) = {
+      get: "/v1/items/{id}"
+    };
+  }
+
+  // CreateItem registers a new item (POST example with request body).
+  rpc CreateItem (CreateItemRequest) returns (CreateItemResponse) {
+    option (google.api.http) = {
+      post: "/v1/items"
+      body: "*"
+    };
+  }
+}
+
+message GetItemRequest {
+  string id = 1;
+}
+
+message GetItemResponse {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message CreateItemRequest {
+  string name = 1;
+  string description = 2;
+}
+
+message CreateItemResponse {
+  string id = 1;
+  string status = 2;
+}

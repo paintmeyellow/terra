@@ -55,23 +55,30 @@ func New(opts ...Option) *Generator {
 	}
 }
 
-func (g *Generator) Generate() error {
-	return fs.WalkDir(g.src, "templates", func(path string, d fs.DirEntry, err error) error {
+func (g *Generator) Generate(rootDir string) error {
+	return fs.WalkDir(g.src, rootDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
 			return nil
 		}
-		if strings.Contains(path, "repository") && !g.opts.WithDB() {
-			return nil
-		}
-		if strings.Contains(path, "postgres") && !g.opts.WithDB() {
-			return nil
-		}
 		relPath, err := filepath.Rel("templates", path)
 		if err != nil {
 			return err
+		}
+		if strings.Contains(path, "templates/api") {
+			if g.opts.WithProtoExample {
+				destPath := strings.TrimSuffix(relPath, ".tmpl")
+				return g.renderFile(path, destPath)
+			}
+			return nil
+		}
+		if strings.Contains(path, "repository") && !g.opts.WithDB() {
+			return nil
+		}
+		if strings.Contains(path, "postgres") && !g.opts.WithPostgres {
+			return nil
 		}
 		destPath := strings.Replace(relPath, "__SERVICE_NAME__", g.opts.ServiceName, 1)
 		destPath = strings.TrimSuffix(destPath, ".tmpl")

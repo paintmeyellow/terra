@@ -133,7 +133,7 @@ func TestGenerator_Generate(t *testing.T) {
 				src:  tt.fields.src,
 				dest: &memDisk,
 			}
-			err := g.Generate()
+			err := g.Generate("templates")
 			if tt.wantErr != nil {
 				assert.Error(t, err)
 				assert.Contains(t, err.Error(), tt.wantErr.Error())
