@@ -44,3 +44,8 @@ build:
 deploy:
 	$(info #Deploying with Helm...)
 	helm upgrade --install {{ .ServiceName }} ./deploy/{{ .ServiceName }}/
+
+.PHONY: uninstall
+uninstall:
+	$(info #Uninstalling deploy with Helm...)
+	helm uninstall {{ .ServiceName }}
