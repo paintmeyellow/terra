@@ -15,6 +15,11 @@ import (
 	"github.com/paintmeyellow/terra/internal/vendorer"
 )
 
+const (
+	namespace = "github.com/paintmeyellow"
+	apiDir    = "api"
+)
+
 type serviceInitContext struct {
 	apiDir           string
 	serviceName      string

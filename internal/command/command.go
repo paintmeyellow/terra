@@ -7,11 +7,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const (
-	namespace = "github.com/paintmeyellow"
-	apiDir    = "api"
-)
-
 type Commands struct{}
 
 func (cmds *Commands) Run(ctx context.Context) error {
@@ -20,7 +15,7 @@ func (cmds *Commands) Run(ctx context.Context) error {
 			DisableDefaultCmd: true,
 		},
 	}
-	initServiceCmd, err := cmds.initService(ctx)
+	initServiceCmd, err := initService(ctx)
 	if err != nil {
 		return err
 	}
@@ -29,7 +24,7 @@ func (cmds *Commands) Run(ctx context.Context) error {
 	return rootCmd.ExecuteContext(ctx)
 }
 
-func (cmds *Commands) initService(context.Context) (*cobra.Command, error) {
+func initService(context.Context) (*cobra.Command, error) {
 	cmd := cobra.Command{
 		Use:     "init",
 		Short:   "Initialize service from proto files",
