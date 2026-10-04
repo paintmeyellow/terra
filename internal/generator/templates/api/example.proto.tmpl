@@ -5,6 +5,7 @@ package example;
 option go_package = "./;example";
 
 import "google/api/annotations.proto";
+import "buf/validate/validate.proto";
 
 // ExampleService provides a template API demonstrating gRPC and gRPC-Gateway setup.
 service ExampleService {
@@ -25,7 +26,9 @@ service ExampleService {
 }
 
 message GetItemRequest {
-  string id = 1;
+  string id = 1 [
+    (buf.validate.field).string.uuid = true
+  ];
 }
 
 message GetItemResponse {
@@ -35,8 +38,16 @@ message GetItemResponse {
 }
 
 message CreateItemRequest {
-  string name = 1;
-  string description = 2;
+  string name = 1 [
+    json_name = "name",
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 255
+  ];
+  string description = 2 [
+    json_name = "description",
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.max_len = 500
+  ];
 }
 
 message CreateItemResponse {

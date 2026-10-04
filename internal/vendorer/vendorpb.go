@@ -1,3 +1,5 @@
+// Package vendorer provides functionality for downloading and managing
+// external protocol buffer dependencies into a local vendorpb directory.
 package vendorer
 
 import (
@@ -20,6 +22,10 @@ var deps = []File{
 	{
 		URL: "https://raw.githubusercontent.com/googleapis/googleapis/master/google/api/http.proto",
 		Out: "vendorpb/google/api/http.proto",
+	},
+	{
+		URL: "https://raw.githubusercontent.com/bufbuild/protovalidate/main/proto/protovalidate/buf/validate/validate.proto",
+		Out: "vendorpb/buf/validate/validate.proto",
 	},
 }
 
