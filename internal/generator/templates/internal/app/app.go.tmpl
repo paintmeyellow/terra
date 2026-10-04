@@ -19,10 +19,15 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
+type Runnable interface {
+	Run(ctx context.Context) error
+}
+
 type App struct {
 	grpcSrv  *server.GRPCServer
 	gwSrv    *server.GatewayServer
 	debugSrv *server.DebugServer
+	workers  map[string]Runnable
 	{{- if .WithPostgres }}
 	pg *db.Postgres
 	{{- end }}
@@ -40,6 +45,7 @@ func New(
 		grpcSrv:  grpcSrv,
 		gwSrv:    gwSrv,
 		debugSrv: debugSrv,
+		workers:  make(map[string]Runnable),
 		{{- if .WithPostgres }}
 		pg:       pg,
 		{{- end }}
@@ -74,6 +80,12 @@ func (app *App) Start(ctx context.Context) error {
 		}
 		return nil
 	})
+
+	for _, w := range app.workers {
+		errg.Go(func() error {
+			return w.Run(ctx)
+		})
+	}
 
 	// graceful shutdown
 	errg.Go(func() error {
@@ -112,5 +124,13 @@ func (app *App) Stop() error {
 		return fmt.Errorf("gracefully shutdown debug server: %w", err)
 	}
 	log.Println("servers gracefully stopped.")
+	return nil
+}
+
+func (app *App) addWorker(name string, worker Runnable) error {
+	if _, ok := app.workers[name]; ok {
+		return fmt.Errorf("worker '%s' already exists", name)
+	}
+	app.workers[name] = worker
 	return nil
 }

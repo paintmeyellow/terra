@@ -41,7 +41,9 @@ func main() {
 		{{- end }}
 	)
 
-	application.RegisterServices()
+	if err := application.RegisterServices(); err != nil {
+		log.Fatalf("register services: %s", err)
+	}
 
 	if err := application.Start(ctx); err != nil {
 		log.Fatalf("start application: %s", err)

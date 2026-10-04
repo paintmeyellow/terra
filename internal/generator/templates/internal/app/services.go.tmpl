@@ -11,7 +11,7 @@ import (
 	{{- end}}
 )
 
-func (app *App) RegisterServices() {
+func (app *App) RegisterServices() error {
 	{{- if .WithPostgres }}
 		_ = repository.NewHealthRepository(app.pg.Connection())
 	{{ end }}
@@ -23,4 +23,5 @@ func (app *App) RegisterServices() {
 		app.gwSrv.RegisterSwagger("{{ $svc.Name | kebab }}", {{ $baseName }}SvcDesc.SwaggerDef())
 		app.gwSrv.RegisterHandler({{ $svc.Name | lowerCamel }}Pb.Register{{ $svc.Name | camel }}HandlerFromEndpoint)
 	{{ end -}}
+		return nil
 }
