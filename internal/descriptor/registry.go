@@ -34,7 +34,7 @@ func NewRegistry(protofiles []string) *Registry {
 func (reg *Registry) GenerateDescriptors() error {
 	cmd := "protoc"
 	if err := ensureDir(descDir); err != nil {
-		return err
+		return fmt.Errorf("ensure dir (dir=%s): %w", descDir, err)
 	}
 	for _, protofile := range reg.protofiles {
 		base := filepath.Base(protofile)
@@ -47,7 +47,10 @@ func (reg *Registry) GenerateDescriptors() error {
 			protofile,
 		}
 		if err := execCommand(cmd, args...); err != nil {
-			return err
+			return fmt.Errorf(
+				"generate descriptor for %s: exec '%s %s': %w",
+				protofile, cmd, strings.Join(args, " "), err,
+			)
 		}
 	}
 	return nil
@@ -87,8 +90,9 @@ func (reg *Registry) CleanDescriptors() {
 }
 
 type Service struct {
-	Name string
-	Path string
+	Name     string
+	Path     string
+	Fullpath string
 }
 
 func (reg *Registry) Services() []Service {
@@ -96,8 +100,9 @@ func (reg *Registry) Services() []Service {
 	reg.files.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
 		for i := 0; i < fd.Services().Len(); i++ {
 			services = append(services, Service{
-				Name: string(fd.Services().Get(i).Name()),
-				Path: fd.Path(),
+				Name:     string(fd.Services().Get(i).Name()),
+				Path:     filepath.Dir(fd.Path()),
+				Fullpath: fd.Path(),
 			})
 		}
 		return true

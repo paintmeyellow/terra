@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 
 	"charm.land/huh/v2"
 	"github.com/fatih/color"
@@ -36,12 +37,15 @@ func newServiceInitCtx() *serviceInitContext {
 
 func (s *serviceInitContext) Run() error {
 	if err := s.ensureProtoFiles(); err != nil {
-		return err
+		return fmt.Errorf("ensure proto files: %w", err)
 	}
 	if err := s.promptUserInputs(); err != nil {
-		return err
+		return fmt.Errorf("prompt user inputs: %w", err)
 	}
-	return s.executeGeneration()
+	if err := s.executeGeneration(); err != nil {
+		return fmt.Errorf("execute generation: %w", err)
+	}
+	return nil
 }
 
 func (s *serviceInitContext) promptUserInputs() error {
@@ -81,17 +85,17 @@ func (s *serviceInitContext) promptUserInputs() error {
 
 func (s *serviceInitContext) executeGeneration() error {
 	if err := vendorer.VendorAll(); err != nil {
-		return err
+		return fmt.Errorf("vendor all: %w", err)
 	}
 
 	reg := descriptor.NewRegistry(s.selectedProtos)
 	if err := reg.GenerateDescriptors(); err != nil {
-		return err
+		return fmt.Errorf("generate descriptors: %w", err)
 	}
 	defer reg.CleanDescriptors()
 
 	if err := reg.Populate(); err != nil {
-		return err
+		return fmt.Errorf("register populate: %w", err)
 	}
 
 	opts := []generator.Option{
@@ -104,6 +108,7 @@ func (s *serviceInitContext) executeGeneration() error {
 
 	g := generator.New(opts...)
 	if err := g.Generate("templates"); err != nil {
+		err = fmt.Errorf("generate: %w", err)
 		return errors.New(color.RedString(err.Error()))
 	}
 
@@ -161,9 +166,21 @@ func scanProtoFiles(root string) []string {
 			return nil
 		}
 		if !d.IsDir() && filepath.Ext(path) == ".proto" {
-			files = append(files, path)
+			if hasServiceDefinition(path) {
+				files = append(files, path)
+			}
 		}
 		return nil
 	})
 	return files
+}
+
+var serviceRegex = regexp.MustCompile(`(?m)^[ \t]*service[ \t]+[A-Za-z0-9_]+[ \t\r\n]*\{`)
+
+func hasServiceDefinition(filename string) bool {
+	data, err := os.ReadFile(filename)
+	if err != nil {
+		return false
+	}
+	return serviceRegex.Match(data)
 }

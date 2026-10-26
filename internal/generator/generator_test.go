@@ -24,8 +24,8 @@ func TestNew(t *testing.T) {
 		ServiceName("test-service"),
 		ProtoFiles([]string{"proto1", "proto2"}),
 		ProtoServices([]descriptor.Service{
-			{Name: "svc1", Path: ""},
-			{Name: "svc2", Path: ""},
+			{Name: "svc1", Path: "", Fullpath: ""},
+			{Name: "svc2", Path: "", Fullpath: ""},
 		}),
 		Namespace("test-namespace"),
 		WithPostgres(true),
