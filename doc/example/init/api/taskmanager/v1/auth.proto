@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package api.taskmanager.v1;
+
+option go_package = "./;taskmanager";
+
+import "google/protobuf/timestamp.proto";
+import "buf/validate/validate.proto";
+
+// Структуры запросов и ответов.
+//
+message SignupRequest {
+  string email = 1 [(buf.validate.field).string.email = true];
+  string password = 2 [(buf.validate.field).string.min_len = 6];
+  string name = 3 [(buf.validate.field).string.min_len = 2];
+}
+
+message SignupResponse {
+  string user_id = 1 [(buf.validate.field).string.uuid = true];
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message LoginRequest {
+  string email = 1 [(buf.validate.field).string.email = true];
+  string password = 2;
+}
+
+message LoginResponse {
+  string token = 1; // JWT токен.
+}

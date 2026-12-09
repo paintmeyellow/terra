@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package api.taskmanager.v1;
+
+option go_package = "./;taskmanager";
+
+import "google/api/annotations.proto";
+import "api/taskmanager/v1/auth.proto";
+import "api/taskmanager/v1/teams.proto";
+import "api/taskmanager/v1/tasks.proto";
+
+service TaskManagerService {
+  // Регистрация пользователя.
+  rpc Signup (SignupRequest) returns (SignupResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/register"
+      body: "*"
+    };
+  }
+
+  // Аутентификация, выдача JWT.
+  rpc Login (LoginRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/login"
+      body: "*"
+    };
+  }
+
+  // Создание команды, текущий пользователь становится создателем.
+  rpc CreateTeam (CreateTeamRequest) returns (CreateTeamResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/teams"
+      body: "*"
+    };
+  }
+
+  // Список команд текущего пользователя.
+  rpc GetTeams (GetTeamsRequest) returns (GetTeamsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/teams"
+    };
+  }
+
+  // Добавление пользователя в команду, только создатель или администратор.
+  rpc InviteUser (InviteUserRequest) returns (InviteUserResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/teams/{team_id}/invite"
+      body: "*"
+    };
+  }
+
+  // Создание задачи в команде.
+  rpc CreateTask (CreateTaskRequest) returns (CreateTaskResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tasks"
+      body: "*"
+    };
+  }
+
+  // Список задач команды с фильтрами и пагинацией.
+  rpc GetTaskList (GetTaskListRequest) returns (GetTaskListResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/tasks"
+    };
+  }
+
+  // Обновление задачи с проверкой прав и записью истории.
+  rpc UpdateTask (UpdateTaskRequest) returns (UpdateTaskResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/tasks/{task_id}"
+      body: "*"
+    };
+  }
+
+  // История изменений задачи.
+  rpc GetTaskHistory (GetTaskHistoryRequest) returns (GetTaskHistoryResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/tasks/{task_id}/history"
+    };
+  }
+
+  // Добавление комментария к задаче.
+  rpc AddComment (AddCommentRequest) returns (AddCommentResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tasks/{task_id}/comments"
+      body: "*"
+    };
+  }
+
+  // Список комментариев задачи.
+  rpc GetCommentList (GetCommentListRequest) returns (GetCommentListResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/tasks/{task_id}/comments"
+    };
+  }
+
+  // SQL-отчет по конкретной команде.
+  rpc GetTeamStats (GetTeamStatsRequest) returns (GetTeamStatsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/tasks/{team_id}/stats"
+    };
+  }
+}

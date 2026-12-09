@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package api.taskmanager.v1;
+
+option go_package = "./;taskmanager";
+
+import "google/protobuf/timestamp.proto";
+import "buf/validate/validate.proto";
+
+// Модели данных.
+//
+message Task {
+  string id = 1;
+  string team_id = 2;
+  string title = 3;
+  string description = 4;
+  string status = 5;
+  string assignee_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message Comment {
+  string id = 1;
+  string task_id = 2;
+  string author_id = 3;
+  string text = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message HistoryRecord {
+  string id = 1;
+  string task_id = 2;
+  string user_id = 3; // Кто изменил.
+  string change_log = 4; // Текст или структурированное описание изменений.
+  google.protobuf.Timestamp changed_at = 5;
+}
+
+// Структуры запросов и ответов.
+//
+message CreateTaskRequest {
+  string team_id = 1 [(buf.validate.field).string.uuid = true];
+  string title = 2 [(buf.validate.field).string.min_len = 1];
+  string description = 3;
+  string assignee_id = 4;
+}
+
+message CreateTaskResponse {
+  Task task = 1;
+}
+
+message GetTaskListRequest {
+  string team_id = 1 [(buf.validate.field).string.uuid = true]; 
+  string status = 2;
+  string assignee_id = 3;
+  int32 limit = 4 [(buf.validate.field).int32.gt = 0];
+  int32 offset = 5 [(buf.validate.field).int32.gte = 0];
+}
+
+message GetTaskListResponse {
+  repeated Task tasks = 1;
+  int64 total_count = 2; // Для пагинации.
+}
+
+message UpdateTaskRequest {
+  string task_id = 1;
+  string title = 2;
+  string description = 3;
+  string status = 4;
+  string assignee_id = 5;
+}
+
+message UpdateTaskResponse {
+  Task task = 1;
+}
+
+message GetTaskHistoryRequest {
+  string task_id = 1;
+}
+
+message GetTaskHistoryResponse {
+  repeated HistoryRecord records = 1;
+}
+
+message AddCommentRequest {
+  string task_id = 1; // Из URL пути.
+  string text = 2 [(buf.validate.field).string.min_len = 1];
+}
+
+message AddCommentResponse {
+  Comment comment = 1;
+}
+
+message GetCommentListRequest {
+  string task_id = 1;
+}
+
+message GetCommentListResponse {
+  repeated Comment comments = 1;
+}
